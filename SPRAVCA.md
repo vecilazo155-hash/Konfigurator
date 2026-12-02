@@ -20,6 +20,7 @@ window.WP3D_CONFIG = {
   embedLink: "",         // adresa stránky webu, kde je konfigurátor vložený cez iframe
   rules: {},             // úpravy cenníka bez zásahu do kódu
   makeWebhooks: null,    // iné webhooky Make pre dopyty
+  makeOwnHook: [],       // produkty s vlastným scenárom Make, napr. ["terrace", "facade"]; prázdne = všetko cez „Iný tvar“ (kap. 6)
   inquiryEndpoint: "",   // vlastná služba pre dopyty
   photoEndpoint: "",     // služba na rozpoznanie okien z fotky
   forceMake: false,      // true = dopyty cez Make aj mimo domény woodplast.sk (hosting na GitHub Pages)
@@ -138,12 +139,17 @@ na „▶ Pozrieť video k tomuto kroku“ (youtube-nocookie). Obchodník si mô
 ---
 
 ## 6. Dopyty (Make / e-mail)
-- Na doméne woodplast.sk idú dopyty na webhooky Make (`var MAKE_WEBHOOKS` – terasa, fasáda, ostatné „atypical“). Iné adresy nastavíte
+- Na doméne woodplast.sk idú dopyty na webhooky Make (`var MAKE_WEBHOOKS` – terasa, fasáda, „atypical“). Iné adresy nastavíte
   v `makeWebhooks` v nastaveniach správcu. Na inej doméne sa otvorí e-mailový program zákazníka.
+- **Od v137 (2. 12. 2026) ide každý dopyt – aj terasa a fasáda s cenou – cez scenár „Iný tvar“ (`atypical-shape-contact`)**: celý rozpis,
+  suma a odkaz na konfiguráciu sú v správe, obrázok 3D v prílohe. Dôvod (overené skúšobnými dopytmi): scenár terasy dopyt prijal („Accepted“),
+  ale e-mail neposlal zákazníkovi ani na predaj@; scenár fasády poslal e-mail s prázdnym rozpisom a sumou delenou 100 („Spolu 9,52 €“ pri 952,21 €).
+  Cez „Iný tvar“ príde e-mail s celým rozpisom do pár sekúnd. Keď budú scenáre terasy a fasády v Make opravené, vrátite ich nastavením
+  `makeOwnHook: ["terrace", "facade"]` – dopyt s cenou potom pôjde na vlastný webhook produktu ako `wizard-final-submit`.
 - Tvar dopytu je zhodný s pôvodným konfigurátorom (`wizard-final-submit`, `atypical-shape-contact`); nové polia sú v `NAVOD-NASADENIE.md` → Krok 5.
 - Čas hovoru („Zavolajte mi“): pracovné dni 8:30 – 15:30, najbližších `CALL_DAYS` dní (vyhľadajte `CALL_FROM`, `CALL_TO`, `CALL_DAYS`).
 - Vzorky zdarma: najviac `SAMPLES_MAX` (3) dekory; fotky miesta: najviac `SITE_MAX` (4), zmenšené na 1600 px.
-- **PDF ponuky v dopyte (od v122):** pri dopyte s cenou konfigurátor zostaví cenovú ponuku ako PDF priamo v prehliadači (logo, parametre,
+- **PDF ponuky v dopyte (od v122; len pri produkte v `makeOwnHook`, cez „Iný tvar“ sa PDF neprikladá):** pri dopyte s cenou konfigurátor zostaví cenovú ponuku ako PDF priamo v prehliadači (logo, parametre,
   obrázok 3D, rozpis, DPH, QR kód) a pošle ju v dopyte ako `offerPdf` (`{name, mimeType, base64}`) aj v `attachments`. Rovnaké PDF si zákazník
   stiahne tlačidlom „Stiahnuť PDF“ v cenovej ponuke. Spolu s ním ide `offerEmail` – hotový e-mail pre zákazníka (`to, subject, html, text`).
 
@@ -249,7 +255,8 @@ Odporúčaný rozmer iframe: pomer 16 : 9, min. výška 320 px; na mobile sa pri
 ## 10. Časté otázky správcu
 - **Po úprave je biela stránka** → preklep v JavaScripte; otvorte konzolu prehliadača (F12 → Console), ukáže riadok s chybou. Vráťte zálohu.
 - **Cena na webe sa nezmenila** → prehliadač má starú verziu v pamäti; obnovte s Ctrl+F5, pri PWA zmeňte `CACHE` v `sw.js`.
-- **Dopyt neprišiel** → skontrolujte doménu (Make len na woodplast.sk) a scenár v Make (webhook aktívny). Text dopytu si zákazník vie aj
+- **Dopyt neprišiel** → skontrolujte doménu (Make len na woodplast.sk) a scenár v Make (webhook aktívny; webhook odpovie „Accepted“ aj vtedy,
+  keď je scenár vypnutý alebo padá – pozrite jeho históriu a frontu webhooku). Text dopytu si zákazník vie aj
   skopírovať – v okne „Dopyt“ je po odoslaní.
 - **Obchodník vidí „upravené pravidlá“** → v paneli ?obchod klikol do cien; „Obnoviť pravidlá z cenníka“ to vráti (ukladá sa len v jeho prehliadači).
 - **Chcem inú predvolenú terasu** → vyhľadajte `var CFG_BASE` (základná konfigurácia: tvar, rozmery, dekor, podklad…) – pozor, mení aj

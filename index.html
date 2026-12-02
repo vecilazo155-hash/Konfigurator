@@ -2,7 +2,7 @@
 <html lang="sk" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="wp3d-version" content="136">
+<meta name="wp3d-version" content="137">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WoodPlast – 3D konfigurátor terasy, fasády, plota, slnolamov a interiéru</title>
 <!-- ======================================================================================================
@@ -24,6 +24,10 @@ window.WP3D_CONFIG = {
   rules: {},
   /* Webhooky Make pre dopyty (prázdne = adresy v kóde): {terrace:"https://hook…", facade:"https://hook…", atypical:"https://hook…"} */
   makeWebhooks: null,
+  /* Produkty, ktorých dopyt s cenou ide na vlastný scenár Make ("terrace", "facade"). Prázdne [] = každý dopyt ide cez scenár „Iný tvar“
+     (atypical) s celým rozpisom a sumou v správe – od 2. 12. 2026: scenár terasy dopyt prijal, ale e-mail neposlal zákazníkovi ani na predaj@,
+     scenár fasády poslal e-mail s prázdnym rozpisom a sumou delenou 100. Po oprave scenárov v Make: ["terrace", "facade"]. */
+  makeOwnHook: [],
   /* true = dopyty idú cez Make aj keď konfigurátor nebeží na doméne woodplast.sk (napr. hosting na GitHub Pages vložený cez iframe).
      false = mimo domény woodplast.sk sa otvorí e-mailový program (skúšobná kópia). */
   forceMake: true,
@@ -7871,6 +7875,11 @@ var INQUIRY_ENDPOINT=(window.WP3D_CONFIG&&typeof window.WP3D_CONFIG.inquiryEndpo
    sa zapíše do tohto riadku (kľúč fence / louvers, celá URL v literáli – build.py z neho skladá connect-src v CSP) a dopyt s cenou pôjde naň. */
 var MAKE_WEBHOOKS={terrace:'https://hook.eu1.make.com/79n8ucaiekffapq8d81ov9q6809cmr76', facade:'https://hook.eu1.make.com/y5s317dbt34x1twfa5w7nnshw60v3xaa', atypical:'https://hook.eu1.make.com/my5ctrugiz2bnmbi6mbpdfmhg4cpsyad'};
 (function(){ var w=window.WP3D_CONFIG&&window.WP3D_CONFIG.makeWebhooks; if(w&&typeof w==='object') Object.keys(w).forEach(function(k){ if(typeof w[k]==='string'&&/^https?:/.test(w[k])) MAKE_WEBHOOKS[k]=w[k]; }); })();
+/* 2. 12. 2026: dopyt s cenou ide na vlastný webhook produktu, len keď je produkt v nastavení makeOwnHook – predvolene žiadny. Overené skúšobnými dopytmi:
+   scenár terasy odpovie „Accepted“, ale e-mail nepošle (ani pri dopyte v tvare zo 16. 10. 2026, keď e-maily chodili), scenár fasády pošle e-mail
+   s prázdnym rozpisom a sumou delenou 100 („Spolu 9,52 €“ pri 952,21 €). Cez „Iný tvar“ (atypical) príde e-mail s celým rozpisom do pár sekúnd –
+   preto tadiaľ idú všetky produkty ako plot, slnolamy a interiér. */
+var MAKE_OWN_HOOK=(function(){ var c=window.WP3D_CONFIG&&window.WP3D_CONFIG.makeOwnHook, o={}; if(Array.isArray(c)) c.forEach(function(k){ if(typeof k==='string') o[k]=1; }); return o; })();
 var USE_MAKE = /(^|\.)woodplast\.sk$/.test(location.hostname) || !!(window.WP3D_CONFIG&&window.WP3D_CONFIG.forceMake);
 var INQUIRY_EMAIL='predaj@woodplast.sk';
 /* productKey v dopyte = produkt (plot „fence“, nie „terrace“) a slovo do predmetu e-mailu */
@@ -8510,7 +8519,7 @@ function sendInquiry(){
      bez ceny (chyba v zadaní, výpočet nefunguje, iný tvar) a s cenou pri produkte bez vlastného webhooku (plot, slnolamy) ako „Iný tvar“ webu –
      „atypical-shape-contact“ na webhook atypical (VK v bundli): zadanie (s cenou celý rozpis, bez nej riadok „Cena: bez ceny – …“) a odkaz sú v správe
      form.note, obrázok 3D v prílohe. Pridané polia (source, summaryText, priceStatus…) – popis v CLAUDE.md */
-  var hook=USE_MAKE&&priced?pick(MAKE_WEBHOOKS,pk)||'':'', wizard=priced&&(!!INQUIRY_ENDPOINT||!!hook);
+  var hook=USE_MAKE&&priced&&own(MAKE_OWN_HOOK,pk)?pick(MAKE_WEBHOOKS,pk)||'':'', wizard=priced&&(!!INQUIRY_ENDPOINT||!!hook);
   var endpoint = INQUIRY_ENDPOINT || (USE_MAKE ? hook||MAKE_WEBHOOKS.atypical : '');
   if(endpoint){
     var payload=wizard?inquiryPayload(r, pk, link, txt+ref, {name:name, email:email, phone:phone, msg:note})

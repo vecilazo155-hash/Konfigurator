@@ -65,7 +65,7 @@ Podrobnosti v `SPRAVCA.md`.
 
 ## Krok 5 – Make: nové polia v dopyte
 
-Konfigurátor posiela dopyt v rovnakom tvare ako pôvodný (`wizard-final-submit` / `atypical-shape-contact`), scenáre teda fungujú bez zmeny. Navyše posiela nové polia, ktoré sa oplatí dať do e-mailu obchodníkovi:
+Konfigurátor posiela dopyt v rovnakom tvare ako pôvodný (`wizard-final-submit` / `atypical-shape-contact`). Od v137 ide každý dopyt cez scenár „Iný tvar“ (`atypical-shape-contact`) – scenár terasy e-maily neposielal a scenár fasády posielal prázdny rozpis (`SPRAVCA.md`, kap. 6); vlastné scenáre zapne `makeOwnHook`. Navyše posiela nové polia, ktoré sa oplatí dať do e-mailu obchodníkovi:
 
 | Pole | Obsah |
 |---|---|
