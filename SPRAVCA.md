@@ -21,6 +21,7 @@ window.WP3D_CONFIG = {
   rules: {},             // úpravy cenníka bez zásahu do kódu
   makeWebhooks: null,    // iné webhooky Make pre dopyty
   makeOwnHook: [],       // produkty s vlastným scenárom Make, napr. ["terrace", "facade"]; prázdne = všetko cez „Iný tvar“ (kap. 6)
+  inquiryCopyWebhook: "https://hook.eu1.make.com/…", // kópia každého dopytu do vlastného scenára Make – upozornenie e-mailom + evidencia (kap. 6)
   inquiryEndpoint: "",   // vlastná služba pre dopyty
   photoEndpoint: "",     // služba na rozpoznanie okien z fotky
   forceMake: false,      // true = dopyty cez Make aj mimo domény woodplast.sk (hosting na GitHub Pages)
@@ -146,6 +147,12 @@ na „▶ Pozrieť video k tomuto kroku“ (youtube-nocookie). Obchodník si mô
   ale e-mail neposlal zákazníkovi ani na predaj@; scenár fasády poslal e-mail s prázdnym rozpisom a sumou delenou 100 („Spolu 9,52 €“ pri 952,21 €).
   Cez „Iný tvar“ príde e-mail s celým rozpisom do pár sekúnd. Keď budú scenáre terasy a fasády v Make opravené, vrátite ich nastavením
   `makeOwnHook: ["terrace", "facade"]` – dopyt s cenou potom pôjde na vlastný webhook produktu ako `wizard-final-submit`.
+- **Kópia každého dopytu do vlastného Make (od v138, 2. 12. 2026):** popri hlavnom dopyte pošle konfigurátor na `inquiryCopyWebhook` malú kópiu
+  (`kind: "inquiry-copy"` – `form {name, email, phone, note}`, `product`, `title`, `total`, `totalText`, `priceStatus`, `city`, `callback`, `link`, `code`,
+  `text` = celý rozpis; bez obrázkov a príloh, ~2 kB). Ide nezávisle od hlavného dopytu a jej chyba sa zákazníkovi neukáže. V Make účte WoodPlast
+  ju spracuje scenár „WoodPlast – kópia dopytov z konfigurátora (upozornenie + evidencia)“: e-mail majiteľovi účtu a záznam v dátovom sklade
+  „WoodPlast – dopyty z konfigurátora“ (3 operácie na dopyt). Ak e-mail s kópiou príde a v predaj@ dopyt nie je, hlavný scenár zlyhal a zákazníka
+  treba kontaktovať priamo. Prázdna hodnota kópiu vypne.
 - Tvar dopytu je zhodný s pôvodným konfigurátorom (`wizard-final-submit`, `atypical-shape-contact`); nové polia sú v `NAVOD-NASADENIE.md` → Krok 5.
 - Čas hovoru („Zavolajte mi“): pracovné dni 8:30 – 15:30, najbližších `CALL_DAYS` dní (vyhľadajte `CALL_FROM`, `CALL_TO`, `CALL_DAYS`).
 - Vzorky zdarma: najviac `SAMPLES_MAX` (3) dekory; fotky miesta: najviac `SITE_MAX` (4), zmenšené na 1600 px.

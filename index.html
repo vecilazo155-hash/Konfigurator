@@ -2,7 +2,7 @@
 <html lang="sk" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="wp3d-version" content="137">
+<meta name="wp3d-version" content="138">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WoodPlast – 3D konfigurátor terasy, fasády, plota, slnolamov a interiéru</title>
 <!-- ======================================================================================================
@@ -28,6 +28,10 @@ window.WP3D_CONFIG = {
      (atypical) s celým rozpisom a sumou v správe – od 2. 12. 2026: scenár terasy dopyt prijal, ale e-mail neposlal zákazníkovi ani na predaj@,
      scenár fasády poslal e-mail s prázdnym rozpisom a sumou delenou 100. Po oprave scenárov v Make: ["terrace", "facade"]. */
   makeOwnHook: [],
+  /* Kópia každého dopytu do vlastného scenára Make („WoodPlast – kópia dopytov z konfigurátora“: e-mail s upozornením + evidencia). Posiela sa
+     popri hlavnom dopyte, nezávisle od neho (meno, kontakt, správa, suma, odkaz a text rozpisu – bez obrázkov a príloh), takže dopyt máte,
+     aj keď hlavný scenár zlyhá. Prázdne "" = kópia sa neposiela. */
+  inquiryCopyWebhook: "https://hook.eu1.make.com/f64jldzp2xldfhcqljtxdar8zd14y4cs",
   /* true = dopyty idú cez Make aj keď konfigurátor nebeží na doméne woodplast.sk (napr. hosting na GitHub Pages vložený cez iframe).
      false = mimo domény woodplast.sk sa otvorí e-mailový program (skúšobná kópia). */
   forceMake: true,
@@ -7868,6 +7872,21 @@ function photoRecognize(k, file){
 
 /* ---------- Uloženie konfigurácie (kód WP1…) a dopyt ---------- */
 var INQUIRY_ENDPOINT=(window.WP3D_CONFIG&&typeof window.WP3D_CONFIG.inquiryEndpoint==='string')?window.WP3D_CONFIG.inquiryEndpoint.trim():''; /* vlastná služba; prázdne = na woodplast.sk sa použijú webhooky Make ako v súčasnom konfigurátore, inde e-mailový program */
+/* Kópia dopytu do vlastného scenára Make (nastavenie inquiryCopyWebhook, od 2. 12. 2026 – scenár terasy v cudzom účte Make dopyty prijímal, ale e-maily
+   neposielal a nikto o tom nevedel). Ide popri hlavnom dopyte na webhook Make alebo vlastnú službu (nie pri e-maile a v ukážke na claude.ai), nezávisle
+   od jeho výsledku a bez vplyvu naň: chyba kópie sa zákazníkovi neukáže. Bez obrázkov a príloh – len kontakt, správa, názov, suma, odkaz a text rozpisu. */
+var INQUIRY_COPY=(window.WP3D_CONFIG&&typeof window.WP3D_CONFIG.inquiryCopyWebhook==='string')?window.WP3D_CONFIG.inquiryCopyWebhook.trim():'';
+function inquiryCopySend(payload, o){
+  if(!/^https:\/\//.test(INQUIRY_COPY)||!payload||!payload.form) return;
+  try{
+    var vm=document.querySelector('meta[name="wp3d-version"]'), at=payload.submittedAt||new Date().toISOString();
+    var body={kind:'inquiry-copy', source:'3d-konfigurator', version:vm?vm.getAttribute('content'):'', id:at+'-'+Math.random().toString(36).slice(2,8), sentAt:at,
+      inquiryKind:payload.kind||'', productKey:payload.productKey||'', product:o.product||'', priceStatus:payload.priceStatus||'', title:o.title||'', total:o.total, totalText:o.totalText||'',
+      city:o.city||'', link:o.link||null, code:o.code||'', callback:o.callback||'', samples:(payload.samples||[]).length, photos:(payload.sitePhotos||[]).length,
+      form:{name:payload.form.name||'', email:payload.form.email||'', phone:payload.form.phone||'', note:stripTags(o.note||'')}, text:payload.summaryText||''};
+    fetch(INQUIRY_COPY,{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(body),credentials:'omit'}).catch(function(){});
+  }catch(e){}
+}
 /* Webhooky Make z pôvodného konfigurátora (tie isté URL sú verejne aj v jeho bundli – ochranu proti falošným dopytom musí mať scenár Make).
    Dopyt s cenou („wizard-final-submit“) ide na webhook produktu – vlastný scenár majú len terasa a fasáda. atypical = „Iný tvar“ pôvodného konfigurátora
    (config webhooks.atypical v živom confiq.mfe.js, 16. 10. 2026) – sem idú dopyty bez ceny a dopyty plota a slnolamov aj s cenou: na webhooku terasy
@@ -8532,6 +8551,7 @@ function sendInquiry(){
     payload.followUp={title:configTitle(), total:priced?r.total:null, totalText:priced?eur(r.total):null, link:link||null, code:code,
       validUntil:isoDate(new Date(Date.now()+30*864e5)), reason:why};
     inquiryBusy(true); var sentP=state.product;
+    inquiryCopySend(payload, {product:INQUIRY_SUBJ[pk], title:configTitle(), total:priced?Math.round(r.total*100)/100:null, totalText:priced?eur(r.total):'bez ceny', city:state.city, link:link, code:code, callback:call?call.label:'', note:note});
     offerPdfAttach(payload, priced&&wizard, function(){
     var ctl=typeof AbortController==='function'?new AbortController():null, tm=setTimeout(function(){ if(ctl) ctl.abort(); }, INQUIRY_TIMEOUT_MS);
     fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(payload),credentials:'omit',signal:ctl?ctl.signal:undefined}).then(function(res){
