@@ -2633,7 +2633,7 @@ function calcFacadeFrom(R, choice){
   }
   /* sadzba dopravy ako na webe podľa plochy stien vrátane okien a dverí (hrubej), montáž podľa čistej plochy */
   Z_AREA=gross; Z_LN=0; var rate = gross<=50?rules.doprava50:(gross<=100?rules.doprava100:rules.dopravaViac);
-  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode (0,60 € za km)'); }
+  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie – cenu overíme u externého prepravcu a oznámime vám ju'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rate)+(gross-net>0.005?' · sadzba podľa plochy stien vrátane okien a dverí ('+fmt(gross,2)+' m²)':''), v:itemPrice(2*state.km,rate)});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
   lines.forEach(function(l){ total+=l.v; });
@@ -2830,7 +2830,7 @@ function calcInterior(){
       lines.push({t:'Montáž panelov', s:n+' ks × '+eur(rate)+(iw.mat==='fx'?(iw.room==='bath'?' · kúpeľňa':' · obytná miestnosť'):'')+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv, b:mb}); } }
   /* doprava ako pri fasáde: sadzba podľa obloženej plochy */
   Z_AREA=area; Z_LN=0; var rateD=area<=50?rules.doprava50:(area<=100?rules.doprava100:rules.dopravaViac);
-  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode (0,60 € za km)'); }
+  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie – cenu overíme u externého prepravcu a oznámime vám ju'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rateD), v:itemPrice(2*state.km,rateD)});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
   lines.forEach(function(l){ total+=l.v; });
@@ -3514,7 +3514,7 @@ function calcFence(){
   /* sadzba dopravy ako pri terase a fasáde (do 50 m², do 100 m², nad 100 m²) podľa plochy plota a brán – brány s výplňou sa vezú s plotom
      (potvrdil WoodPlast 12. 10. 2026); s bránami z presnej plochy v 1e-7 m² ako montáž, bez brán ako doteraz */
   Z_AREA=r.areaAll; Z_LN=0; var rate=r.areaAll<=50?rules.doprava50:(r.areaAll<=100?rules.doprava100:rules.dopravaViac);
-  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode (0,60 € za km)'); }
+  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie – cenu overíme u externého prepravcu a oznámime vám ju'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rate)+(r.gates.length?' · sadzba podľa plochy plota a '+(r.gates.length>1?'brán':'brány')+' ('+feM2(mA7/1e7)+' m²)':''), v:Math.round(2*state.km*rate*100)/100});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
   lines.forEach(function(l){ total+=l.v; });
@@ -4008,7 +4008,7 @@ function calcLouvers(){
     lines.push({t:'Montáž slnolamov', s:n+' ks × '+eur(rules.lnMont)+(mv>base?' · minimum '+eur(rules.montazMin):''), v:mv, b:base});
   }
   Z_AREA=0; Z_LN=n; var per=Math.max(1,Math.round(rules.lnTrip)), trips=Math.ceil(n/per), rate=rules.doprava50;
-  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode ('+eur(rate)+' za km'+(trips>1?', '+trips+' '+lnPl(trips,'cesta','cesty','ciest')+' – max. '+per+' '+lnPl(per,'slnolam','slnolamy','slnolamov')+' na jednu dopravu':'')+')'); }
+  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie – cenu overíme u externého prepravcu a oznámime vám ju'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:(trips>1?trips+' × ':'')+'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rate)+(trips>1?' · max. '+per+' '+lnPl(per,'slnolam','slnolamy','slnolamov')+' na jednu dopravu':''), v:Math.round(trips*2*state.km*rate*100)/100});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
   lines.forEach(function(l){ total+=l.v; });
@@ -4474,7 +4474,7 @@ function calcFromPlan(Ageom, H, plan, choice){
     lines.push({t:custom?'Montáž (vlastná konštrukcia'+(strk?' + štrkové lôžko':'')+')':'Montáž (hliníková konštrukcia'+(strk?' + štrkové lôžko':'')+')', s:fmt(A,2)+' m² × '+eur(mr)+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv, b:mb});
   }
   Z_AREA=A; Z_LN=0; var rate = A<=50?rules.doprava50:(A<=100?rules.doprava100:rules.dopravaViac);
-  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode (0,60 € za km)'); }
+  if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie – cenu overíme u externého prepravcu a oznámime vám ju'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rate), v:itemPrice(2*state.km,rate)});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
   lines.forEach(function(l){ total+=l.v; });
@@ -4565,14 +4565,12 @@ function setKm(r){
 /* vzdialenosť pod poľom obce v sekcii Doprava aj pod tým istým poľom vo formulári dopytu (askCity – tá istá obec state.city); hodnoty oboch polí
    sa zosúladia (pole, do ktorého zákazník práve píše, sa neprepisuje) */
 function renderKmInfo(){
-  var prov=(state.montage||'provider')==='provider', miss=!!state.city&&!state.km, t='';
-  if(miss) t='Obec „'+state.city+'“ sa nenašla'+(prov?', doprava preto nie je v cene':'')+'. Vyberte ju zo zoznamu.';
-  else if(state.city){
-    var L=lookupKm(state.city); t='Vzdialenosť zo skladu vo Zvolene: '+fmt(state.km,1)+' km · '+state.kmPlace+(L&&L.part?' ('+L.part+')':'');
+  var prov=(state.montage||'provider')==='provider', miss=prov&&!!state.city&&!state.km, t='';   if(miss) t='Obec „'+state.city+'“ sa nenašla'+(prov?', doprava preto nie je v cene':'')+'. Vyberte ju zo zoznamu.';
+  else if(state.city&&prov){     var L=lookupKm(state.city); t='Vzdialenosť zo skladu vo Zvolene: '+fmt(state.km,1)+' km · '+state.kmPlace+(L&&L.part?' ('+L.part+')':'');
     /* len názov mesta bez okresu: počíta sa s centrom, ostatné okresy z tabuľky ponúkneme */
     if(L&&L.approx) t+=' (centrum). Ak staviate v inej časti mesta, vyberte zo zoznamu '+DIST.filter(function(x){ return x[1]===L.approx&&x[0]!==L.place; }).map(function(x){ return x[0]; }).join(', ')+' alebo dopíšte mestskú časť, napr. „'+L.approx+(L.approx==='Košice'?'-Juh':'-Petržalka')+'“.';
   }
-  var el=$('kmInfo'); if(el){ el.textContent=t||'Zadajte obec, doprava sa vypočíta automaticky.'; el.classList.toggle('warn', miss); }
+  var el=$('kmInfo'); if(el){ el.textContent=t||(prov?'Zadajte obec, doprava sa vypočíta automaticky.':((state.city||state.delivery==='personal')?'':'Zadajte adresu, na ktorú máme tovar doručiť.')); el.classList.toggle('warn', miss); }
   var ak=$('askKm'); if(ak){ ak.textContent=t||'Bez obce vám dopravu doplníme v ponuke.'; ak.classList.toggle('warn', miss); }
   ['city','askCity','pbCity'].forEach(function(id){ var c=$(id); if(c&&document.activeElement!==c&&c.value!==state.city) c.value=state.city; });
   /* pri osobnom odbere vo Zvolene (svojpomocná montáž) sa obec nezadáva – ako pole v sekcii Doprava */
@@ -5780,10 +5778,10 @@ function mapSvg(){
   h+='</svg>';
   return h;
 }
-function mapNote(r){ r=r||last; var prov=(state.montage||'provider')==='provider'; if(!state.km||!prov) return state.km?'Doprava sa účtuje po dohode ('+eur(rules.doprava50)+' za km).':'Zadajte obec – na mape sa ukáže cesta zo skladu.';
+function mapNote(r){ r=r||last; var prov=(state.montage||'provider')==='provider'; if(!state.km||!prov) return state.km?'Cenu dopravy overíme u externého prepravcu.':'Zadajte obec – na mape sa ukáže cesta zo skladu.';
   var l=(r&&r.lines||[]).filter(function(x){ return /^Doprava – /.test(x.t); })[0];
   return 'Zo Zvolena '+fmt(state.km,1)+' km po ceste, počíta sa tam aj späť'+(l?' – '+eur(l.v)+' s DPH':'')+'. Čiara na mape je vzdušná, obec je na mieste okresného mesta.'; }
-function renderMap(){ var box=$('kmMap'); if(!box) return; var on=!!state.city&&!$('cityBox').hidden; box.hidden=!on; if(!on) return; try{ $('kmMapSvg').innerHTML=mapSvg(); $('kmMapNote').textContent=mapNote(); }catch(e){} }
+function renderMap(){ var box=$('kmMap'); if(!box) return; var on=!!state.city&&!$('cityBox').hidden&&(state.montage||'provider')==='provider'; box.hidden=!on; if(!on) return; try{ $('kmMapSvg').innerHTML=mapSvg(); $('kmMapNote').textContent=mapNote(); }catch(e){} }
 /* ---------- Vzorkovník dekorov (24. 10. 2026) ----------
    Zväčšený dekor zvoleného výrobku (fotka dekoru z TEX v makre, názov, rozmer) s pásom všetkých dekorov materiálu – klepnutím sa dekor
    zvolí aj v konfigurátore. Vedľa fotka realizácie výrobku (z úvodnej dlaždice). Otvára sa čipom „Dekor“ nad 3D. */
@@ -6745,7 +6743,7 @@ var I18N={
 "Ako chcete dosky dodať?":["How should we deliver the boards?","Wie sollen wir die Dielen liefern?","Hogyan szállítsuk a deszkákat?"],
 "Narežte mi dosky na mieru":["Cut the boards to size for me","Dielen auf Maß zuschneiden","Vágják méretre a deszkákat"],
 "Celé dosky 5,8 m, režem si sám":["Full 5.8 m boards, I cut them myself","Ganze 5,8-m-Dielen, ich schneide selbst","Teljes 5,8 m-es deszkák, magam vágom"],
-"Doprava":["Delivery","Lieferung","Szállítás"],
+"Doprava":["Delivery","Lieferung","Szállítás"], "Dopravu počítame na základe objemu tovaru. Cenu za dopravu overíme u externého prepravcu a následne vás budeme o cene informovať.":["We calculate delivery by the volume of the goods. We will check the delivery price with an external carrier and let you know.","Die Lieferung berechnen wir nach dem Volumen der Ware. Den Preis klären wir mit einer externen Spedition und informieren Sie anschließend.","A szállítást az áru térfogata alapján számoljuk. Az árat külső fuvarozónál ellenőrizzük, és tájékoztatjuk Önt."], "Adresa doručenia (ulica, číslo, PSČ a obec)":["Delivery address (street, number, postcode and town)","Lieferadresse (Straße, Hausnummer, PLZ und Ort)","Szállítási cím (utca, házszám, irányítószám és település)"], "Zadajte adresu doručenia, cenu dopravy vám oznámime.":["Enter the delivery address, we will let you know the delivery price.","Geben Sie die Lieferadresse ein, den Lieferpreis teilen wir Ihnen mit.","Adja meg a szállítási címet, a szállítás árát közöljük."], "Zadajte adresu, na ktorú máme tovar doručiť.":["Enter the address we should deliver the goods to.","Geben Sie die Adresse ein, an die wir die Ware liefern sollen.","Adja meg a címet, ahová az árut szállítsuk."],
 "Miesto realizácie (obec alebo adresa)":["Installation site (town or address)","Ausführungsort (Ort oder Adresse)","Kivitelezés helye (település vagy cím)"],
 "Obec alebo adresa, napr. Banská Bystrica":["Town or address, e.g. Banská Bystrica","Ort oder Adresse, z. B. Banská Bystrica","Település vagy cím, pl. Banská Bystrica"],
 "napr. Banská Bystrica":["e.g. Banská Bystrica","z. B. Banská Bystrica","pl. Banská Bystrica"],
@@ -9100,12 +9098,12 @@ function renderDelivery(){
   var mt=state.montage||'provider', isF=state.product==='facade', isL=state.product==='louvers', isG=state.product==='fence'&&feGateAnyOn();
   /* sadzba podľa plochy: terasa podľa plochy terasy, fasáda ako na webe podľa plochy stien vrátane okien a dverí (montáž je z čistej plochy),
      plot so zapnutou bránou podľa plochy plota a brán */
-  if(mt==='provider'){ box.innerHTML=''; $('cityBox').hidden=false; $('delivNote').textContent=isL?'Doprava zo Zvolena '+eur(rules.doprava50)+' za km, počíta sa cesta tam aj späť. Na jednu dopravu najviac '+Math.max(1,Math.round(rules.lnTrip))+' '+lnPl(Math.max(1,Math.round(rules.lnTrip)),'slnolam','slnolamy','slnolamov')+'.'
+  if(mt==='provider'){ cityLabelSync(false); box.innerHTML=''; $('cityBox').hidden=false; $('delivNote').textContent=isL?'Doprava zo Zvolena '+eur(rules.doprava50)+' za km, počíta sa cesta tam aj späť. Na jednu dopravu najviac '+Math.max(1,Math.round(rules.lnTrip))+' '+lnPl(Math.max(1,Math.round(rules.lnTrip)),'slnolam','slnolamy','slnolamov')+'.'
     :'Doprava zo Zvolena, počíta sa cesta tam aj späť. Sadzba podľa '+(isF?'plochy stien vrátane okien a dverí':(isG?'plochy plota a brán':(state.product==='interior'?'obloženej plochy':'plochy')))+': do 50 m² '+eur(rules.doprava50)+'/km, do 100 m² '+eur(rules.doprava100)+'/km, nad 100 m² '+eur(rules.dopravaViac)+'/km.'; return; }
   var dt=state.delivery||'location';
-  keepFocus(box, function(){ box.innerHTML='<div class="opts" role="group" aria-label="Doprava">'+optBtn('deliv','location',dt,'Doprava na miesto realizácie','Cena za dopravu sa doúčtuje po dohode, štandardná sadzba 0,60 € na 1 km.')+optBtn('deliv','personal',dt,'Osobný odber','Osobný odber vo Zvolene')+'</div>'; });
-  $('cityBox').hidden = dt==='personal'; $('delivNote').textContent = dt==='personal' ? '' : 'Doprava sa účtuje po dohode.';
-}
+  keepFocus(box, function(){ box.innerHTML='<div class="opts" role="group" aria-label="Doprava">'+optBtn('deliv','location',dt,'Doprava na miesto realizácie','Zadajte adresu doručenia, cenu dopravy vám oznámime.')+optBtn('deliv','personal',dt,'Osobný odber','Osobný odber vo Zvolene')+'</div>'; });
+  $('cityBox').hidden = dt==='personal'; $('delivNote').textContent = dt==='personal' ? '' : 'Dopravu počítame na základe objemu tovaru. Cenu za dopravu overíme u externého prepravcu a následne vás budeme o cene informovať.'; cityLabelSync(true); }
+function cityLabelSync(self){ var lb=document.querySelector('#cityBox label'), inp=$('city'); if(!lb||!inp) return; var t=self?'Adresa doručenia (ulica, číslo, PSČ a obec)':'Miesto realizácie (obec alebo adresa)'; if(lb.firstChild&&lb.firstChild.nodeType===3&&lb.firstChild.nodeValue!==t) lb.firstChild.nodeValue=t; var ph=self?'napr. Hlavná 12, 974 01 Banská Bystrica':'napr. Banská Bystrica'; if(inp.placeholder!==ph) inp.placeholder=ph; inp.setAttribute('autocomplete', self?'street-address':'address-level2'); }
 /* rozmery, výrezy a lišty po stranách každého tvaru terasy (mimo kódu): návrat na tvar ich vráti (predtým sa zmenou tvaru zahodili).
    Prvý prechod medzi obdĺžnikom, L a U ponechá A a B (celková dĺžka a šírka) a vnútorné rozmery zmenší, aby sa zmestili; výrezy a lišty
    sa pri novom tvare vynulujú a toast to povie s „Vrátiť“. */
