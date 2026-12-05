@@ -925,6 +925,7 @@ html.widget .stage{position:absolute!important;inset:0;height:auto!important;min
   .stagebar[data-bar="steps"] .chip{min-height:34px;padding:0 10px;font-size:12.5px;white-space:nowrap;flex:none}
 }
 @media (max-width: 900px) and (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .stagebar[data-bar="steps"]{background:rgba(30,30,30,.94)} }
+.zbox{margin:14px 0 0;padding:12px 14px;border:1px solid rgba(45,42,38,.18);border-radius:10px;font-size:14px;line-height:1.4}.zbox .zttl{display:block;margin-bottom:6px}.zlist{margin:6px 0 8px;padding-left:20px}.zlist li{margin:6px 0}.zlist li.zcur .zname{font-weight:700}.zlist em{font-style:normal;font-weight:400;opacity:.75}.zsum{font-weight:700;white-space:nowrap}.zact{display:block}.zact .linkbtn{margin-right:14px}.ztot{margin:8px 0;padding-top:8px;border-top:1px solid rgba(45,42,38,.14)}.ztot>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:3px 0}.ztot small{display:block;opacity:.75;font-size:12px}.ztot b{white-space:nowrap}.ztot .zall{font-size:16px;font-weight:800;margin-top:6px}.zrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 </style>
 <style id="themeWeb">
 /* ===== Verzia „nový web“: farby, písmo a tvary podľa wp.frostit.sk – vždy svetlý režim (html[data-theme=light]) ===== */
@@ -2628,10 +2629,10 @@ function calcFacadeFrom(R, choice){
     /* ako web (MONTAGE-FACADE): dosky WPC 50 €/m² (aj pri vlastnej konštrukcii; Renolit a Natura ako WPC), lamely 32 €/m², so zateplením 37 €/m²,
        lamely na vlastnej konštrukcii 25 €/m²; text minima len keď minimum naozaj platí (porovnanie so zaokrúhlenou sumou) */
     var mr=(fa.mat==='wpc'||perPiece)?50:(custom?25:(fa.ins>0?37:32)), mb=itemPrice(net,mr), mv=Math.max(mb, rules.montazMin);
-    lines.push({t:'Montáž fasády', s:fmt(net,2)+' m² × '+eur(mr)+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv});
+    lines.push({t:'Montáž fasády', s:fmt(net,2)+' m² × '+eur(mr)+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv, b:mb});
   }
   /* sadzba dopravy ako na webe podľa plochy stien vrátane okien a dverí (hrubej), montáž podľa čistej plochy */
-  var rate = gross<=50?rules.doprava50:(gross<=100?rules.doprava100:rules.dopravaViac);
+  Z_AREA=gross; Z_LN=0; var rate = gross<=50?rules.doprava50:(gross<=100?rules.doprava100:rules.dopravaViac);
   if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode (0,60 € za km)'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rate)+(gross-net>0.005?' · sadzba podľa plochy stien vrátane okien a dverí ('+fmt(gross,2)+' m²)':''), v:itemPrice(2*state.km,rate)});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
@@ -2826,9 +2827,9 @@ function calcInterior(){
   if(!self){ var rate=inMontRate();
     if(rate==null){ montAsk=true; open.push('montáž akustických panelov Sonoma – cena po dohode'); }
     else { var mb=itemPrice(n,rate), mv=Math.max(mb, rules.montazMin);
-      lines.push({t:'Montáž panelov', s:n+' ks × '+eur(rate)+(iw.mat==='fx'?(iw.room==='bath'?' · kúpeľňa':' · obytná miestnosť'):'')+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv}); } }
+      lines.push({t:'Montáž panelov', s:n+' ks × '+eur(rate)+(iw.mat==='fx'?(iw.room==='bath'?' · kúpeľňa':' · obytná miestnosť'):'')+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv, b:mb}); } }
   /* doprava ako pri fasáde: sadzba podľa obloženej plochy */
-  var rateD=area<=50?rules.doprava50:(area<=100?rules.doprava100:rules.dopravaViac);
+  Z_AREA=area; Z_LN=0; var rateD=area<=50?rules.doprava50:(area<=100?rules.doprava100:rules.dopravaViac);
   if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode (0,60 € za km)'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rateD), v:itemPrice(2*state.km,rateD)});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
@@ -3509,10 +3510,10 @@ function calcFence(){
   /* plocha plota a brán (montáž, pásmo dopravy, štítok „Plocha“); bez brán r.area ako doteraz */
   r.areaAll=r.gates.length?mA7/1e7:areaM2;
   if(!self){ var mb=r.gates.length?Math.floor((Math.round(rules.feMontM2*100)*mA7+5e6)/1e7)/100:Math.round(areaM2*rules.feMontM2*100)/100, mv=Math.max(mb, rules.montazMin); /* text minima len keď minimum naozaj platí */
-    lines.push({t:r.gates.length?'Montáž plota a brán':'Montáž plota', s:(r.gates.length?feM2(fA7/1e7)+' m² plot + '+feM2(gA7/1e7)+' m² '+(r.gates.length>1?'brány':'brána')+' = '+feM2(mA7/1e7):fmt(areaM2,2))+' m² × '+eur(rules.feMontM2)+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv}); }
+    lines.push({t:r.gates.length?'Montáž plota a brán':'Montáž plota', s:(r.gates.length?feM2(fA7/1e7)+' m² plot + '+feM2(gA7/1e7)+' m² '+(r.gates.length>1?'brány':'brána')+' = '+feM2(mA7/1e7):fmt(areaM2,2))+' m² × '+eur(rules.feMontM2)+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv, b:mb}); }
   /* sadzba dopravy ako pri terase a fasáde (do 50 m², do 100 m², nad 100 m²) podľa plochy plota a brán – brány s výplňou sa vezú s plotom
      (potvrdil WoodPlast 12. 10. 2026); s bránami z presnej plochy v 1e-7 m² ako montáž, bez brán ako doteraz */
-  var rate=r.areaAll<=50?rules.doprava50:(r.areaAll<=100?rules.doprava100:rules.dopravaViac);
+  Z_AREA=r.areaAll; Z_LN=0; var rate=r.areaAll<=50?rules.doprava50:(r.areaAll<=100?rules.doprava100:rules.dopravaViac);
   if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode (0,60 € za km)'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rate)+(r.gates.length?' · sadzba podľa plochy plota a '+(r.gates.length>1?'brán':'brány')+' ('+feM2(mA7/1e7)+' m²)':''), v:Math.round(2*state.km*rate*100)/100});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
@@ -4004,9 +4005,9 @@ function calcLouvers(){
   lines.push({t:'Podkladový hliníkový hranol 100 × 25 × 6000 mm – '+RC.name+' '+RC.ral, s:bars+' ks × '+eur(rules.lnRail)+' · hore a dole 2 × '+fmt(L.W/1000,2)+' m'+(L.W>LN.railLen+1e-6?', nadpájaný':''), v:Math.round(bars*rules.lnRail*100)/100});
   if(!self){
     var base=Math.round(n*rules.lnMont*100)/100, mv=Math.max(base, rules.montazMin);
-    lines.push({t:'Montáž slnolamov', s:n+' ks × '+eur(rules.lnMont)+(mv>base?' · minimum '+eur(rules.montazMin):''), v:mv});
+    lines.push({t:'Montáž slnolamov', s:n+' ks × '+eur(rules.lnMont)+(mv>base?' · minimum '+eur(rules.montazMin):''), v:mv, b:base});
   }
-  var per=Math.max(1,Math.round(rules.lnTrip)), trips=Math.ceil(n/per), rate=rules.doprava50;
+  Z_AREA=0; Z_LN=n; var per=Math.max(1,Math.round(rules.lnTrip)), trips=Math.ceil(n/per), rate=rules.doprava50;
   if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode ('+eur(rate)+' za km'+(trips>1?', '+trips+' '+lnPl(trips,'cesta','cesty','ciest')+' – max. '+per+' '+lnPl(per,'slnolam','slnolamy','slnolamov')+' na jednu dopravu':'')+')'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:(trips>1?trips+' × ':'')+'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rate)+(trips>1?' · max. '+per+' '+lnPl(per,'slnolam','slnolamy','slnolamov')+' na jednu dopravu':''), v:Math.round(trips*2*state.km*rate*100)/100});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
@@ -4470,9 +4471,9 @@ function calcFromPlan(Ageom, H, plan, choice){
     /* vlastná konštrukcia: web pripočíta príplatok za štrkové lôžko aj vtedy (podklad sa pri nej skryje, ale ostane zvolený) */
     var pk=PODKLADY.filter(function(x){return x.id===state.podklad;})[0]||PODKLADY[0], strk=state.podklad==='strk', mr=custom?(strk?rules.montazCustomStrk:rules.montazCustom):rules[pk.rule];
     var mb=itemPrice(A,mr), mv=Math.max(mb, rules.montazMin); /* text minima len keď minimum naozaj platí (porovnanie so zaokrúhlenou sumou) */
-    lines.push({t:custom?'Montáž (vlastná konštrukcia'+(strk?' + štrkové lôžko':'')+')':'Montáž (hliníková konštrukcia'+(strk?' + štrkové lôžko':'')+')', s:fmt(A,2)+' m² × '+eur(mr)+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv});
+    lines.push({t:custom?'Montáž (vlastná konštrukcia'+(strk?' + štrkové lôžko':'')+')':'Montáž (hliníková konštrukcia'+(strk?' + štrkové lôžko':'')+')', s:fmt(A,2)+' m² × '+eur(mr)+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv, b:mb});
   }
-  var rate = A<=50?rules.doprava50:(A<=100?rules.doprava100:rules.dopravaViac);
+  Z_AREA=A; Z_LN=0; var rate = A<=50?rules.doprava50:(A<=100?rules.doprava100:rules.dopravaViac);
   if(self){ if(state.delivery==='personal') open.push('osobný odber vo Zvolene'); else open.push('doprava na miesto realizácie po dohode (0,60 € za km)'); }
   else if(state.km>0) lines.push({t:'Doprava – '+(state.kmPlace||state.city), s:'2 × '+fmt(state.km,2)+' km zo Zvolena × '+eur(rate), v:itemPrice(2*state.km,rate)});
   else open.push(state.city ? 'doprava – obec sa nenašla, vyberte ju zo zoznamu' : 'doprava – zadajte miesto realizácie');
@@ -8388,16 +8389,136 @@ function feConfigRaw(){
   return (deck?'Obojstranný plot z WPC terasových dosiek ':'Obojstranný lamelový WPC plot ')+feDecor().name+', tvar '+lcLabel(feShape().label)+' ('+feSegKeys().map(function(k){ return k.toUpperCase()+' '+fmt((fe.segs[k]||0)/100,2)+' m'; }).join(', ')+'), výška '+feM(feHeight()/100)+' m, '
     +(deck?'vodorovné kladenie, medzera '+fe.gap+' mm':(fe.dir==='vertical'?'zvislé':'vodorovné')+' kladenie')+', '+(fe.posts?'stĺpiky WoodPlast':'vlastné stĺpiky')+', hliník '+RC.name+' '+RC.ral+(g.length?', '+g.join(', '):'')+'\n';
 }
+/* ---------- Zostava (v141): viac konfigurácií v jednej zákazke – terasy, fasády, plot, slnolamy aj interiér spolu.
+   Každá položka je kód konfigurácie (WP2…) so sumami z vlastného výpočtu: materiál, základ montáže (pred minimom), doprava, plocha pre pásmo dopravy.
+   Zákazka spolu: materiál sa sčíta, minimálna cena montáže platí raz za celú zostavu, doprava sa ráta raz – sadzba podľa spoločnej plochy
+   (slnolamy podľa počtu ciest). Pri rôznych obciach sa doprava nespája. Odkaz na zostavu: #z=KÓD.KÓD.KÓD (ukladá sa v prehliadači – Z_KEY). */
+var Z_KEY='wp3d-zostava', Z_MAX=8, Z_AREA=0, Z_LN=0, Z_CUR=-1, Z_BUSY=false;
+function zGet(){ try{ var a=JSON.parse(localStorage.getItem(Z_KEY)||'[]'); return Array.isArray(a)?a.filter(function(x){ return x&&typeof x.code==='string'; }).slice(0,Z_MAX):[]; }catch(e){ return []; } }
+function zSet(a){ try{ if(a&&a.length) localStorage.setItem(Z_KEY, JSON.stringify(a)); else localStorage.removeItem(Z_KEY); }catch(e){} }
+function zCapture(r){
+  var mont=0, mb=0, hasM=false, dv=0, hasD=false;
+  (r.lines||[]).forEach(function(l){ if(typeof l.b==='number'){ hasM=true; mont+=l.v; mb+=l.b; } else if(/^Doprava – /.test(l.t)){ hasD=true; dv+=l.v; } });
+  var tot=Math.round(r.total*100)/100;
+  return {code:encodeConfig(), product:state.product, title:configTitle(), total:tot, mat:Math.round((tot-mont-dv)*100)/100, mb:Math.round(mb*100)/100, hasM:hasM,
+    dv:Math.round(dv*100)/100, hasD:hasD, da:Math.round((Z_AREA||0)*100)/100, ln:Z_LN||0, km:state.km||0, city:state.city||'', place:state.kmPlace||'',
+    prov:(state.montage||'provider')==='provider', done:true, t:Date.now()};
+}
+function zTotals(a){
+  var T={n:0, bad:0, mat:0, mb:0, anyM:false, sep:0, S:0, LN:0, K:0, place:'', mixed:false, dsum:0, anyProv:false, mont:0, minUsed:false, deliv:0, dtxt:'', dopen:''}, city='';
+  a.forEach(function(x){
+    if(typeof x.total!=='number'){ T.bad++; return; }
+    T.n++; T.mat+=x.mat; T.sep+=x.total; if(x.hasM){ T.anyM=true; T.mb+=x.mb; }
+    if(x.prov){ T.anyProv=true; T.S+=x.da||0; T.LN+=x.ln||0;
+      if(x.km>0){ if(!T.K){ T.K=x.km; T.place=x.place||x.city; city=x.city; } else if(x.city&&city&&x.city!==city) T.mixed=true; } }
+    if(x.hasD) T.dsum+=x.dv;
+  });
+  if(T.anyM){ T.mont=Math.max(T.mb, rules.montazMin); T.minUsed=T.mont>T.mb+0.004; }
+  var per=Math.max(1,Math.round(rules.lnTrip)), trips=T.LN>0?Math.ceil(T.LN/per):0;
+  if(T.mixed){ T.deliv=T.dsum; T.dtxt='rôzne miesta realizácie – doprava je pri každej položke zvlášť'; }
+  else if(T.anyProv&&T.K>0&&(T.S>0||trips>0)){
+    var rate=T.S<=50?rules.doprava50:(T.S<=100?rules.doprava100:rules.dopravaViac);
+    if(T.S>0){ T.deliv=itemPrice(2*T.K,rate)+(trips>1?(trips-1)*itemPrice(2*T.K,rules.doprava50):0);
+      T.dtxt=(T.place?T.place+' · ':'')+'2 × '+fmt(T.K,2)+' km zo Zvolena × '+eur(rate)+' · sadzba podľa spoločnej plochy '+fmt(T.S,2)+' m²'+(trips>1?' · slnolamy navyše '+(trips-1)+' × cesta':''); }
+    else { T.deliv=trips*itemPrice(2*T.K,rules.doprava50); T.dtxt=(T.place?T.place+' · ':'')+(trips>1?trips+' × ':'')+'2 × '+fmt(T.K,2)+' km zo Zvolena × '+eur(rules.doprava50); }
+  }
+  else if(T.anyProv) T.dopen='doprava – zadajte miesto realizácie';
+  T.mat=Math.round(T.mat*100)/100; T.mont=Math.round(T.mont*100)/100; T.deliv=Math.round(T.deliv*100)/100; T.sep=Math.round(T.sep*100)/100;
+  T.total=Math.round((T.mat+T.mont+T.deliv)*100)/100; T.save=Math.round((T.sep-T.total)*100)/100;
+  return T;
+}
+function zLink(){ var codes=zGet().map(function(x){ return x.code; }).join('.'), base='';
+  try{ if(window.top===window) base=noView(location.href.split('#')[0]); }catch(e){}
+  if(!base){ var el=(window.WP3D_CONFIG&&typeof window.WP3D_CONFIG.embedLink==='string')?window.WP3D_CONFIG.embedLink.trim():''; if(/^https?:/.test(el)) base=el.split('#')[0]; }
+  return (base||'https://konfigurator.woodplast.sk/')+'#z='+codes; }
+function zText(){
+  var a=zGet(); if(a.length<2) return ''; var T=zTotals(a);
+  var t='ZOSTAVA – viac konfigurácií v jednej zákazke ('+a.length+')\n';
+  a.forEach(function(x,i){ t+=(i+1)+'. '+(x.title||'Konfigurácia')+': '+(typeof x.total==='number'?eur(x.total)+' pri samostatnej objednávke':'bez ceny – chyba v zadaní')+'\n'; });
+  t+='Materiál spolu: '+eur(T.mat)+'\n';
+  if(T.anyM) t+='Montáž spolu: '+eur(T.mont)+(T.minUsed?' (minimálna cena montáže raz za zákazku)':'')+'\n';
+  if(T.deliv>0) t+='Doprava raz za zákazku: '+eur(T.deliv)+' – '+T.dtxt+'\n'; else if(T.dopen) t+='Doprava: '+T.dopen+'\n';
+  t+='Zostava spolu: '+eur(T.total)+(T.save>0.004?' (o '+eur(T.save)+' menej ako pri samostatných objednávkach)':'')+'\n';
+  t+='Odkaz na zostavu: '+zLink()+'\n';
+  return t;
+}
+/* rozpis zostavy sa prikladá k textu konfigurácie (dopyt, kopírovanie), keď je konfigurácia na obrazovke jej položkou */
+function zTextIfMember(){ try{ var a=zGet(); if(a.length<2) return ''; var c=encodeConfig(); return a.some(function(x){ return x.code===c; })?zText():''; }catch(e){ return ''; } }
+function zRender(){
+  var tot=document.querySelector('.summary .total'); if(!tot) return;
+  var box=document.getElementById('zBox'); if(!box){ box=document.createElement('div'); box.id='zBox'; box.className='zbox'; tot.parentNode.insertBefore(box, tot.nextSibling); }
+  var a=zGet(), h='<b class="zttl">Zostava – viac konfigurácií v jednej ponuke</b>';
+  if(!a.length){
+    h+='<p class="note">Chcete naceniť dve či tri terasy, alebo terasu s fasádou naraz? Pridajte túto konfiguráciu do zostavy, potom nastavte ďalšiu a pridajte aj tú. Doprava a minimálna cena montáže sa rátajú raz za celú zákazku.</p>'
+      +'<div class="zrow"><button type="button" class="cta-2" data-z="add">Pridať do zostavy</button></div>';
+    box.innerHTML=h; return;
+  }
+  var code=''; try{ code=encodeConfig(); }catch(e){}
+  var T=zTotals(a), curOk=Z_CUR>=0&&Z_CUR<a.length, changed=curOk&&a[Z_CUR].code!==code;
+  h+='<ol class="zlist">'+a.map(function(x,i){ var cur=i===Z_CUR;
+    return '<li'+(cur?' class="zcur"':'')+'><span class="zname">'+esc(x.title||'Konfigurácia')+(cur?(x.code===code?' <em>· na obrazovke</em>':' <em>· upravená, zmeny nie sú uložené</em>'):'')+'</span> <span class="zsum">'+(typeof x.total==='number'?eur(x.total):(x.done?'chyba v zadaní':'počítam…'))+'</span>'
+      +'<span class="zact"><button type="button" class="linkbtn" data-z="open" data-i="'+i+'">Otvoriť</button><button type="button" class="linkbtn" data-z="del" data-i="'+i+'">Odstrániť</button></span></li>'; }).join('')+'</ol>';
+  h+='<div class="ztot"><div><span>Materiál spolu</span><b>'+eur(T.mat)+'</b></div>'
+    +(T.anyM?'<div><span>Montáž spolu'+(T.minUsed?' (minimum raz za zákazku)':'')+'</span><b>'+eur(T.mont)+'</b></div>':'')
+    +(T.deliv>0?'<div><span>Doprava raz za zákazku<small>'+esc(T.dtxt)+'</small></span><b>'+eur(T.deliv)+'</b></div>':(T.dopen?'<div><span>Doprava</span><b>po zadaní obce</b></div>':''))
+    +'<div class="zall"><span>Zostava spolu s DPH</span><b>'+eur(T.total)+'</b></div>'
+    +(T.save>0.004?'<p class="note">Spolu o '+eur(T.save)+' menej ako pri samostatných objednávkach (doprava a minimum montáže len raz).</p>':'')
+    +(T.bad?'<p class="note">Položka s chybou v zadaní nie je v súčte – otvorte ju a opravte.</p>':'')+'</div>';
+  h+='<div class="zrow">'+(changed?'<button type="button" class="cta" data-z="save">Uložiť zmeny položky '+(Z_CUR+1)+'</button>':'')
+    +'<button type="button" class="cta-2" data-z="add">'+(changed?'Pridať ako novú položku':'Pridať túto konfiguráciu')+'</button>'
+    +'<button type="button" class="cta-2" data-z="link">Kopírovať odkaz na zostavu</button><button type="button" class="cta-2" data-z="text">Kopírovať rozpis</button>'
+    +'<button type="button" class="linkbtn" data-z="clear">Zrušiť zostavu</button></div>'
+    +'<p class="note">Ďalšiu položku pridáte tak, že zmeníte rozmery alebo zvolíte iný produkt a kliknete na „Pridať“. Dopyt pošlite z ktorejkoľvek položky – rozpis celej zostavy sa priloží.</p>';
+  box.innerHTML=h;
+}
+function zCurrent(){ flushUpdate(); var r=last; if(!r||r.err){ toast('Do zostavy sa dá pridať až konfigurácia bez chyby v zadaní.'); return null; }
+  if(pending||WARM_WAIT){ toast('Počkajte, kým dobehne výpočet.'); return null; } return zCapture(r); }
+function zAdd(){ var c=zCurrent(); if(!c) return; var a=zGet(); if(a.length>=Z_MAX){ toast('Zostava môže mať najviac '+Z_MAX+' položiek.'); return; }
+  a.push(c); zSet(a); Z_CUR=a.length-1; zRender(); toast('Pridané do zostavy ('+a.length+'). Teraz upravte rozmery alebo zvoľte iný produkt a pridajte ďalšiu položku.'); }
+function zSave(){ var a=zGet(); if(!(Z_CUR>=0&&Z_CUR<a.length)) return zAdd(); var c=zCurrent(); if(!c) return; a[Z_CUR]=c; zSet(a); zRender(); toast('Položka '+(Z_CUR+1)+' je uložená.'); }
+function zDel(i){ var a=zGet(); if(!(i>=0&&i<a.length)) return; a.splice(i,1); zSet(a); if(Z_CUR===i) Z_CUR=-1; else if(Z_CUR>i) Z_CUR--; zRender(); }
+function zOpen(i){ var a=zGet(), x=a[i]; if(!x) return; var res=loadCode(x.code); if(res.ok){ Z_CUR=i; zRender(); toast('Položka '+(i+1)+' je otvorená – '+(x.title||'')+'.'); } else toast(res.msg); }
+/* sumy položiek bez výpočtu (zostava z odkazu): každá sa načíta, spočíta naraz a uloží; potom sa otvorí prvá */
+function zFill(){
+  var a=zGet(), i=-1; if(!a.length||Z_BUSY) return; Z_BUSY=true;
+  var fin=function(){ Z_BUSY=false; zSet(a); var o=a.length?decodeConfig(a[0].code):null; if(o){ applyConfig(o); Z_CUR=0; } zRender(); if(a.length) toast('Zostava je načítaná – '+a.length+(a.length===1?' položka.':(a.length<5?' položky.':' položiek.'))); };
+  var step=function(){
+    i++; while(i<a.length&&a[i].done) i++;
+    if(i>=a.length) return fin();
+    var o=decodeConfig(a[i].code); if(!o){ a.splice(i,1); i--; return setTimeout(step,0); }
+    try{ applyConfig(o); var L=state.city?lookupKm(state.city):null; if(L){ state.km=L.km; state.kmPlace=L.place; } else { state.km=0; state.kmPlace=''; }
+      var r=calc();
+      if(r&&!r.err&&isFinite(r.total)) a[i]=zCapture(r); else a[i]={code:a[i].code, product:state.product, title:configTitle(), total:null, done:true};
+    }catch(e){ a[i]={code:a[i].code, title:'Konfigurácia', total:null, done:true}; }
+    zSet(a); zRender(); setTimeout(step,40);
+  };
+  setTimeout(step,0);
+}
+/* odkaz #z=KÓD.KÓD…: zostava z odkazu nahradí zostavu v prehliadači; prvá položka sa otvorí hneď, sumy sa dopočítajú */
+function zLoadLink(s){
+  var codes=String(s||'').split('.').map(function(c){ return c.trim(); }).filter(function(c){ return /^WP[12][A-Za-z0-9_-]{4,}$/.test(c)&&decodeConfig(c); }).slice(0,Z_MAX);
+  if(!codes.length) return false;
+  zSet(codes.map(function(c){ return {code:c, total:null, done:false}; })); Z_CUR=0;
+  applyConfig(decodeConfig(codes[0]));
+  setTimeout(zFill, 500);
+  return true;
+}
+document.addEventListener('click', function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-z]'):null; if(!b) return;
+  var k=b.getAttribute('data-z'), i=parseInt(b.getAttribute('data-i'),10);
+  if(k==='add') zAdd(); else if(k==='save') zSave(); else if(k==='del') zDel(i); else if(k==='open') zOpen(i);
+  else if(k==='clear'){ zSet([]); Z_CUR=-1; zRender(); toast('Zostava je zrušená.'); }
+  else if(k==='link') copyText(zLink(), function(ok){ toast(ok?'Odkaz na zostavu je skopírovaný.':'Odkaz sa nepodarilo skopírovať.'); });
+  else if(k==='text') copyText(zText()||'', function(ok){ toast(ok?'Rozpis zostavy je skopírovaný.':'Rozpis sa nepodarilo skopírovať.'); });
+});
+
 function configText(){
   flushUpdate(); var r=last; if(!r||r.err) return ''; r=rView(r);
   var t=configHead(r);
   r.lines.forEach(function(l){ t+='- '+l.t+': '+l.s+' = '+eur(l.v)+'\n'; });
   t+='Spolu: '+eur(r.total)+(r.open.length?' (+ '+r.open.join(', ')+')':'')+'\n'+vatNoteText(r)+'\n';
   var me=montEstText(r); if(me) t+=me+'\n';
-  var rn=rulesNote(); if(rn) t+=rn+'\n';
-  return t;
-}
-function shareLink(){ var code=encodeConfig(); try{ if(window.top===window) return noView(location.href.split('#')[0])+'#k='+code; }catch(e){}
+  var rn=rulesNote(); if(rn) t+=rn+'\n';   var zt=zTextIfMember(); if(zt) t+='\n'+zt;   return t; } function shareLink(){ var code=encodeConfig(); try{ if(window.top===window) return noView(location.href.split('#')[0])+'#k='+code; }catch(e){}
   var el=(window.WP3D_CONFIG&&typeof window.WP3D_CONFIG.embedLink==='string')?window.WP3D_CONFIG.embedLink.trim():''; if(/^https?:/.test(el)) return el.split('#')[0]+'#k='+code; return ''; }
 function renderShare(){
   var box=$('shareBox'); if(!box) return;
@@ -9281,8 +9402,7 @@ function renderSumGroups(r){
   S.notIn.forEach(function(t){ var li=document.createElement('li'); li.textContent=t; nl.appendChild(li); });
   ni.hidden=!S.notIn.length;
 }
-function renderSummary(r){
-  SHOWN=r; var rv=rView(r);
+function renderSummary(r){   try{ zRender(); }catch(e){}   SHOWN=r; var rv=rView(r);
   var ul=$('lines'); ul.innerHTML='';
   renderSumGroups(rv); shareRefresh(); vatRender(r);
   /* pravidlá zmenené v paneli „Pravidlá výpočtu“: cena nie je podľa cenníka – zreteľne to označíme */
@@ -10727,8 +10847,7 @@ function bind(){
     var hs=null; try{ hs=history.state; }catch(e){}
     if(hs&&hs.wpView&&!document.querySelector('.main').hidden){ viewFromHistory(); var vh=autosaveNow(true);
       if(vh&&location.hash!==vh){ try{ history.replaceState(hs,'',location.pathname+location.search+vh); }catch(e){} } return; }
-    hideViews(); var h=location.hash.replace('#','');
-    if(h.indexOf('k=')===0){
+    hideViews(); var h=location.hash.replace('#','');     if(h.indexOf('z=')===0){ if(zLoadLink(h.slice(2))){ CFG_HASH=location.hash; viewFromHistory(); } return; }     if(h.indexOf('k=')===0){
       /* Dopredu z výberu produktu na záznam konfigurátora, ktorého adresu #k= naposledy zapísala táto stránka: konfigurácia v pamäti je
          jeho pokračovanie (aj so zmenou spred menej ako 800 ms, ktorá sa už do adresy nedostala) – kód z adresy by ju vrátil o krok späť */
       if(location.hash===CFG_HASH&&document.querySelector('.main').hidden&&own(PROD_NAMES,state.product)){ openProduct(state.product,false); viewFromHistory(); return; }
@@ -10911,7 +11030,7 @@ bind(); fillCityList(); renderRules(); loadThree(); fitCamera(); update(); rende
 if(texLoad()) texReady(); else document.addEventListener('DOMContentLoaded', function(){ if(texLoad()) texReady(); });
 /* odkaz #k=: uložený koncept produktu sa neprepíše bez opýtania (applyConfig → draftDetach), odkaz z adresy zmizne po uložení (syncHash).
    #terasa/#fasada…: rozpracovaná práca produktu (koncept), inak predvolené hodnoty. fromLink: konfigurácia na obrazovke je z adresy #k= */
-var fromLink=(function(){ var h=location.hash.replace('#',''); if(h.indexOf('k=')===0){ var o=decodeConfig(h.slice(2)); if(o){ applyConfig(o); return true; } }
+var fromLink=(function(){ var h=location.hash.replace('#',''); if(h.indexOf('z=')===0){ try{ if(zLoadLink(h.slice(2))) return true; }catch(e){} } if(h.indexOf('k=')===0){ var o=decodeConfig(h.slice(2)); if(o){ applyConfig(o); return true; } }
   if(/[?&]cw=/.test(location.search)){ try{ var cwm=importCw(location.href); if(/^Načítané/.test(cwm)) return false; }catch(e){} }
   var pre=urlPreset(); if(pre){ try{ presetApply(pre); return false; }catch(e){} }
   if(own(HASH_PROD,h)) openWork(HASH_PROD[h],false); else if(isWidget()) openWork('terrace', false); return false; })();
