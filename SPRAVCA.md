@@ -300,8 +300,38 @@ Kód: blok `/* ---------- Zostava …` (`zCapture`, `zTotals`, `zRender`, `zOffe
 
 ---
 
+## 13. Fasáda – šikmý vrch steny a štít (od v145, 5. 12. 2026)
+
+Stena fasády nemusí byť obdĺžnik. V kroku „Rozmery“ je pri každej stene prepínač **Vrch steny**:
+- **Rovný** – obdĺžnik dĺžka × výška (ako doteraz),
+- **Šikmý** – stena pod pultovou strechou: zadáva sa výška vľavo a výška vpravo,
+- **Štít** – stena po odkvap rovná a nad ním do trojuholníka: zadáva sa výška po odkvap a výška v hrebeni (hrebeň je v strede steny).
+
+**Čo sa pri takej stene ráta:**
+- plocha = dĺžka × (prvá výška + druhá výška) / 2, mínus okná a dvere – z nej montáž a sadzba dopravy,
+- lamely a dosky: každý pás je taký dlhý, aká je stena v najvyššom mieste pásu (šikmý odrezok je odpad). Lamely a WPC sa platia za metre,
+  Renolit a Natura za celé dosky po rozreze (rovnaký výber spájania ako pri rovnej stene),
+- hranoly: rozostup ako pri rovnej stene, končia pri **šikmom hranole**, ktorý vedie pozdĺž šikmého okraja (165 mm pod ním),
+- skrutky / klipy: v každom krížení dosky s hranolom a jedna na každú dosku na šikmom hranole; hmoždinky pri vlastnej montáži rovnako ako inde,
+- lišty: horná strana = šikmé úseky (pri štíte dva), boky podľa skutočnej výšky vľavo a vpravo; plochá aj rohová po 2,9 m,
+- okná a dvere musia byť celé pod šikmým okrajom – inak konfigurátor ukáže hlášku pri otvore.
+
+Tvar je v 3D, v pláne montáže (šikmý hranol, orezané dosky), v ponuke, PDF aj v texte dopytu („Stena A: 800 × 290 cm, štít – po odkvap 290 cm,
+v hrebeni 490 cm“). V kóde konfigurácie má taká stena navyše `"t":"s"` (šikmý) alebo `"t":"g"` (štít) a druhú výšku `"h2"`; rovná stena tieto
+kľúče nemá, staré odkazy sa preto načítajú rovnako.
+
+**Obmedzenia:** jeden sklon na stenu alebo súmerný štít (hrebeň v strede). Nesúmerný štít, valba, vikier a podobné tvary konfigurátor neráta –
+zákazník zvolí „Iný tvar / neviem“ a pošle popis, alebo sa stena rozdelí na viac jednoduchších stien. Rozrez v pláne montáže je návrh; rezy
+do sklonu sa robia podľa skutočnej strechy na stavbe.
+
+**Kód:** blok `/* ---------- Šikmý vrch steny a štít (v145)` – `faSl`, `faTopAt`, `faAreaCm2`, `faSideLens` (tvar a rozmery), `faSlopeSkirt`
+(lišty), `faSlopeCut` (orez plánu). Plánovač pôvodného webu pozná len obdĺžnik, preto sa stena naplánuje ako obdĺžnik dĺžka × najväčšia výška
+a plán sa oreže podľa šikmého okraja – ceny rovných stien sa tým nemenia.
+
+---
+
 ## 10. Časté otázky správcu
-- **Číslo verzie** je v hlavičke súboru: `<meta name="wp3d-version" content="144">` – pri každej novej verzii ho zvýšte (posiela sa v kópii dopytu,
+- **Číslo verzie** je v hlavičke súboru: `<meta name="wp3d-version" content="145">` – pri každej novej verzii ho zvýšte (posiela sa v kópii dopytu,
   podľa neho viete, z ktorej verzie dopyt prišiel).
 - **Fasáda – dĺžka steny** je najviac 70 m (`FA_WALL_LMAX=7000`, od v140 – 200 m² pri výške 2,9 m na jednej stene), výška najviac 10 m (`FA_WALL_HMAX`).
 - **Po úprave je biela stránka** → preklep v JavaScripte; otvorte konzolu prehliadača (F12 → Console), ukáže riadok s chybou. Vráťte zálohu.

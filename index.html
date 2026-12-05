@@ -2,7 +2,7 @@
 <html lang="sk" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="wp3d-version" content="144">
+<meta name="wp3d-version" content="145">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WoodPlast – 3D konfigurátor terasy, fasády, plota, slnolamov a interiéru</title>
 <!-- ======================================================================================================
@@ -1898,7 +1898,7 @@ function stepVal(id){
       +(prov?(state.km>0?(state.kmPlace||state.city):(state.city?'obec sa nenašla':'obec nezadaná')):(state.delivery==='personal'?'osobný odber':'doprava na adresu'));
     if(id===6) return r?vatLabel('Spolu s DPH')+' '+eur(rView(r).total):(SHOWN&&SHOWN.err?'bez ceny – v zadaní je chyba':'');
     if(p==='facade'){ var ks=faWallKeys(), M=FA_MAT[fa.mat];
-      if(id===1){ var gr=0; ks.forEach(function(k){ gr+=fa.walls[k].l*fa.walls[k].h/10000; }); return lcLabel((FA_ARR.filter(function(a){ return a.id===fa.arr; })[0]||{}).label||'')+' · '+fmt(gr,2)+' m²'; }
+      if(id===1){ var gr=0; ks.forEach(function(k){ gr+=faAreaCm2(fa.walls[k])/10000; }); return lcLabel((FA_ARR.filter(function(a){ return a.id===fa.arr; })[0]||{}).label||'')+' · '+fmt(gr,2)+' m²'; }
       if(id===2) return faOpsTxt(ks.map(function(k){ return fa.walls[k]; }));
       if(id===3) return M.label+' · '+(FA_COL[fa.color]||[''])[0]+' · '+(fa.dir==='horizontal'?'vodorovne':'zvislo');
       if(id===4){ var nb=0; ks.forEach(function(k){ nb+=faLisCount(fa.walls[k]); });
@@ -2446,12 +2446,217 @@ var fa = {arr:'1-wall', align:'bottom', walls:{a:faWallDefault(), b:faWallDefaul
 function faWallKeys(){ return (FA_ARR.filter(function(a){return a.id===fa.arr;})[0]||FA_ARR[3]).walls; }
 /* rozmery steny fasády: dĺžka do 15 m, výška do 10 m (aj trojpodlažný dom; výpočet aj 3D overené po 15 m) */
 var FA_WALL_MIN=10, FA_WALL_LMAX=7000, FA_WALL_HMAX=1000;   /* dĺžka steny do 70 m (5. 12. 2026 – fasáda 200 m² pri výške 2,9 m na jednej stene; predtým 30 m, pôvodne 15 m) */
+/* ---------- Šikmý vrch steny a štít (v145) ----------
+   Stena fasády môže mať vrch rovný (obdĺžnik l × h), šikmý (t:'s' – výška vľavo h, vpravo h2, pultová strecha) alebo štít (t:'g' – po odkvap h,
+   v hrebeni uprostred steny h2). Kľúče t a h2 má len stena so šikmým vrchom – obdĺžnik ich nemá, aby sa kódy konfigurácií nemenili.
+   Plánovač webu pozná len pravouhlé tvary: stena sa naplánuje ako obdĺžnik l × najväčšia výška (rovnaký plán ako pri rovnej stene, rovnako
+   rýchly) a faSlopeCut ho oreže podľa šikmého okraja – každá doska je taká dlhá, aká je stena v najvyššom mieste jej pásu (šikmý odrezok je
+   odpad), hranoly končia pri šikmom hranole, ktorý vedie pozdĺž okraja, a rozrez dosiek aj hranolov sa prepočíta z orezaných kusov. Plochy,
+   lišty a skrutky k lištám sa rátajú zo skutočného tvaru (faAreaCm2, faSideLens). Súradnice plánovača: mm, x zľava, y zhora od najvyššieho
+   bodu steny.
+   (Prvá verzia posielala plánovaču „schodíky“ – otvor nad každým pásom dosky. Plánovač pod každý schodík pridával krátke hranoly, klipy
+   rátal na každom z nich a pri plytkom sklone počítal jednu stenu aj desiatky sekúnd, preto sa plán rovnej steny orezáva tu.) */
+function faSl(w){ if(!w||(w.t!=='s'&&w.t!=='g')) return ''; var h=+w.h, h2=+w.h2; if(!isFinite(h)||!isFinite(h2)) return ''; return w.t==='s'?(Math.abs(h2-h)>=1?'s':''):(h2-h>=1?'g':''); }
+function faHmax(w){ return faSl(w)?Math.max(+w.h,+w.h2):+w.h; }
+/* výška vrchného okraja steny (cm od zeme) vo vzdialenosti x cm od ľavého okraja */
+function faTopAt(w, x){ var t=faSl(w), l=+w.l, h=+w.h; if(!t||!(l>0)) return h; var q=Math.min(1,Math.max(0,x/l)); return t==='s'?h+(w.h2-h)*q:(q<=0.5?h+(w.h2-h)*q*2:w.h2-(w.h2-h)*(q-0.5)*2); }
+/* rozsah steny [xl, xr] (cm) vo výške Y cm od zeme */
+function faSpanAt(w, Y){ var t=faSl(w), l=+w.l, h=+w.h, h2=+w.h2; if(!t||Y<=Math.min(h,t==='s'?h2:h)) return [0,l];
+  if(t==='g'){ if(Y>=h2) return [l/2,l/2]; var x=(Y-h)/(h2-h)*(l/2); return [x,l-x]; }
+  if(h2>h) return Y>=h2?[l,l]:[Math.max(0,(Y-h)/(h2-h)*l), l];
+  return Y>=h?[0,0]:[0, Math.min(l,(h-Y)/(h-h2)*l)]; }
+function faAreaCm2(w){ return faSl(w)?w.l*(+w.h+ +w.h2)/2:w.l*w.h; }
+/* šikmé úseky vrchného okraja [x0, y0, x1, y1] v cm (x zľava, y od zeme) */
+function faSlopes(w){ var t=faSl(w); return t==='s'?[[0,+w.h,+w.l,+w.h2]]:(t==='g'?[[0,+w.h,w.l/2,+w.h2],[w.l/2,+w.h2,+w.l,+w.h]]:[]); }
+function faSegLen(s){ return Math.sqrt((s[2]-s[0])*(s[2]-s[0])+(s[3]-s[1])*(s[3]-s[1])); }
+/* dĺžky strán steny v metroch: a horná (pri šikmom vrchu šikmé úseky spolu), b pravá, c dolná, d ľavá */
+function faSideLens(w){ var t=faSl(w), L=w.l/100, top=L; if(t){ top=0; faSlopes(w).forEach(function(s){ top+=faSegLen(s)/100; }); } return {a:top, b:(t==='s'?w.h2:w.h)/100, c:L, d:w.h/100}; }
+/* obrys steny v cm (x zľava, y od zeme) */
+function faPoly(w){ var t=faSl(w), l=+w.l, h=+w.h; return t==='s'?[[0,0],[l,0],[l,+w.h2],[0,h]]:(t==='g'?[[0,0],[l,0],[l,h],[l/2,+w.h2],[0,h]]:[[0,0],[l,0],[l,h],[0,h]]); }
+/* rozmery steny slovom: „8 × 2,9 m“, šikmý vrch „8 × 2,9 / 4,5 m“, štít „8 × 2,9 m · hrebeň 4,5 m“ */
+function faDimTxt(w){ var t=faSl(w), a=fmt(w.l/100,2)+' × '+fmt(w.h/100,2); return t==='s'?a+' / '+fmt(w.h2/100,2)+' m':(t==='g'?a+' m · hrebeň '+fmt(w.h2/100,2)+' m':a+' m'); }
+function faShapeTxt(w){ var t=faSl(w); return t==='s'?', šikmý vrch – výška vľavo '+w.h+' cm, vpravo '+w.h2+' cm':(t==='g'?', štít – po odkvap '+w.h+' cm, v hrebeni '+w.h2+' cm':''); }
+/* lišty pri šikmom vrchu: plánovač by horný okraj a nižší bok rátal z obdĺžnika l × najväčšia výška. Strany so skutočnou dĺžkou inou ako
+   v obdĺžniku (šikmé úseky hore, bok nižší ako najväčšia výška) sa mu preto odoberú: plochá lišta ide ako samostatné kusy medzi lišty okolo
+   otvorov (tie plánovač reže z plochej lišty), kusy rohovej lišty vráti táto funkcia a do rozrezu ich doplní faSlopeCut. Kusy najviac 2,9 m. */
+function faSlopeSkirt(inp, w){
+  var sides=inp.skirting&&inp.skirting.sides, corner=[]; if(!sides) return corner;
+  var Ls=faSideLens(w), Hb=faHmax(w)*10, flat=[];
+  var take=function(S, lens){ var p=sides[S], dst=p==='corner'?corner:flat; if(!p) return; delete sides[S];
+    lens.forEach(function(mm){ while(mm>2900+1e-6){ dst.push(2900); mm-=2900; } if(mm>1) dst.push(Math.round(mm)); }); };
+  take('A', faSlopes(w).map(function(s){ return faSegLen(s)*10; }));
+  if(Math.abs(Ls.b*1000-Hb)>1) take('B', [Ls.b*1000]);
+  if(Math.abs(Ls.d*1000-Hb)>1) take('D', [Ls.d*1000]);
+  if(flat.length) inp.facadeOpeningSkirtingSegmentsMm=(inp.facadeOpeningSkirtingSegmentsMm||[]).concat(flat);
+  return corner;
+}
+/* Plán obdĺžnika l × najväčšia výška orezaný na stenu so šikmým vrchom (pl = výsledok plánovača, mení sa na mieste; uh = otvory okien
+   a dverí z plánovača; inp = vstup plánovača tejto steny; cornerSegs = kusy rohovej lišty z faSlopeSkirt).
+   Dosky: pás zvislej dosky siaha od zeme po najvyššie miesto okraja v páse, pás vodorovnej dosky je taký dlhý, aká je stena na jeho spodnej
+     hrane. Kusy z plánu sa orežú; spoj, ktorý bol v páse len preto, že bol dlhší ako doska, zanikne, keď sa orezaný pás zmestí do jednej dosky,
+     a krátky orezaný koncový kus (pod 30 cm) sa spojí so susedným. Spoje, ktoré zvolila stratégia spájania, ostávajú.
+   Hranoly: končia na osi šikmého hranola (165 mm zvislo pod okrajom ako okrajový hranol plánovača), orezané úseky kratšie ako 30 cm zaniknú;
+     hranoly pod spojmi dosiek ostanú len pod pásmi, v ktorých spoj ostal; pozdĺž každého šikmého úseku okraja pribudne šikmý hranol
+     (reason 'slope', geometria v slope {x0,y0,x1,y1}).
+   Skrutky / klipy: tie z plánu, ktorých doska aj hranol na danom mieste ostali, a jedna na každý pás dosky na šikmom hranole. Hmoždinky na
+     zmenených a šikmých úsekoch podľa pravidla plánovača (200 mm od koncov, najviac po 1 m, aspoň 2 na úsek).
+   Rozrez dosiek 5,8 m a hranolov 6 m: od najdlhšieho kusu, každý do najmenšieho zvyšku, do ktorého sa zmestí, inak nová doska – najprv
+     zvyšky z predchádzajúcich stien, číslovanie nových kusov pokračuje ako v plánovači; zvyšok dosky od 50 mm a hranola od 600 mm ide na
+     ďalšiu stenu. Rovnako sa do rozrezu rohovej lišty 2,9 m pridajú kusy pre šikmé a nižšie strany. */
+function faSlopeCut(pl, w, uh, inp, cornerSegs){
+  var t=faSl(w); if(!t) return pl;
+  var ax=pl.poleAxis, pax=pl.planks.plankAxis, L=w.l*10, Hb=faHmax(w)*10, pw=inp.poleWidthMm||30, edge=(inp.poleInsetFromBorderMm||150)+pw/2;
+  var SL=(pl.summary.planks&&pl.summary.planks.stockLengthMm)||5800, PL=(pl.summary.poles&&pl.summary.poles.stockLengthMm)||6000, MINP=300, MINRUN=300, MINPOLE=600;
+  var topMm=function(a, b){ a=Math.max(0,a); b=Math.min(L,b); var m=Math.max(faTopAt(w,a/10), faTopAt(w,b/10)); if(t==='g'&&a<L/2&&b>L/2) m=Math.max(m,+w.h2); return m*10; };
+  /* --- dosky --- */
+  var orig={}, rowChg={}, seams={}, rowBy={};
+  var setPc=function(pc, a, b, prof){ var src=prof||pc.widthProfile, o=[];
+    (src||[]).forEach(function(e){ if(!e||!e.along) return; var x=Math.max(e.along.a,a), y=Math.min(e.along.b,b); if(y-x<0.01) return; var n={}, k; for(k in e) if(own(e,k)) n[k]=e[k]; n.along={a:x, b:y}; o.push(n); });
+    if(pc.widthProfile) pc.widthProfile=o.length?o:[{along:{a:a, b:b}, widthMm:pc.widthMm, perpOffsetMm:0}];
+    pc.span={a:a, b:b}; pc.lengthMm=b-a; };
+  pl.planks.rows.forEach(function(row){
+    var c=row.perpCoord, hw=row.rowWidthMm/2, lo, hi, spans=[], chg=false; rowBy[row.rowIndex]=row;
+    row.spans.forEach(function(sp){ sp.pieces.forEach(function(pc){ orig[pc.id]=pc.span.a+'|'+pc.span.b; }); });
+    if(pax==='y'){ lo=Hb-topMm(c-hw,c+hw); hi=Hb; } else { var ws=faSpanAt(w,(Hb-(c+hw))/10); lo=ws[0]*10; hi=ws[1]*10; }
+    row.spans.forEach(function(sp){
+      var A=Math.max(sp.span.a,lo), B=Math.min(sp.span.b,hi), pcs=[], fl=[];
+      if(A<=sp.span.a+1e-6&&B>=sp.span.b-1e-6){ spans.push(sp); return; }
+      chg=true; if(B-A<5) return;
+      if(sp.span.b-sp.span.a>SL+1e-6&&B-A<=SL+1e-6){
+        var base=null, prof=[]; sp.pieces.forEach(function(pc){ if(pc.span.b>A+1e-6&&pc.span.a<B-1e-6){ if(!base) base=pc; prof=prof.concat(pc.widthProfile||[]); } });
+        if(!base) return; setPc(base,A,B,prof); pcs=[base];
+      } else {
+        sp.pieces.forEach(function(pc){ var a=Math.max(pc.span.a,A), b=Math.min(pc.span.b,B); if(b-a<1) return;
+          var f={a:a>pc.span.a+1e-6, b:b<pc.span.b-1e-6}; if(f.a||f.b) setPc(pc,a,b); pcs.push(pc); fl.push(f); });
+        if(pcs.length>1&&fl[0].a&&pcs[0].lengthMm<MINP&&pcs[0].lengthMm+pcs[1].lengthMm<=SL+1e-6){ var p0=pcs.shift(); fl.shift(); setPc(pcs[0], p0.span.a, pcs[0].span.b, (p0.widthProfile||[]).concat(pcs[0].widthProfile||[])); }
+        var n=pcs.length; if(n>1&&fl[n-1].b&&pcs[n-1].lengthMm<MINP&&pcs[n-1].lengthMm+pcs[n-2].lengthMm<=SL+1e-6){ var p1=pcs.pop(); setPc(pcs[n-2], pcs[n-2].span.a, p1.span.b, (pcs[n-2].widthProfile||[]).concat(p1.widthProfile||[])); }
+      }
+      if(!pcs.length) return;
+      sp.span={a:A, b:B}; sp.pieces=pcs; spans.push(sp);
+    });
+    if(chg){ row.spans=spans; rowChg[row.rowIndex]=1; }
+    var ss=[]; row.spans.forEach(function(sp){ for(var i=1;i<sp.pieces.length;i++) ss.push(sp.pieces[i].span.a); }); seams[row.rowIndex]=ss;
+  });
+  /* --- hranoly --- */
+  /* úsek osi hranola, na ktorom hranol ostáva: po os šikmého hranola (edge zvislo pod okrajom) */
+  var innerSpan=function(perp){ if(ax==='x'){ var s=faSpanAt(w,(Hb-perp+edge)/10); return [s[0]*10, s[1]*10]; } return [Math.min(Hb, Hb-faTopAt(w,perp/10)*10+edge), Hb]; };
+  /* hranol pri okne či dverách (plánovač ho dáva 65 mm od hrany otvoru, pri úprave rozostupov ho môže posunúť) */
+  var nearU=function(perp, a, b){ return (uh||[]).some(function(q){
+    var e0=ax==='x'?q.y0:q.x0, e1=ax==='x'?q.y1:q.x1, lo=ax==='x'?q.x0:q.y0, hi=ax==='x'?q.x1:q.y1;
+    return (Math.abs(perp-e0)<=400||Math.abs(perp-e1)<=400)&&b>lo-301&&a<hi+301; }); };
+  var rowsOver=function(a, b){ return pl.planks.rows.filter(function(r){ return r.perpCoord+r.rowWidthMm/2>a+1&&r.perpCoord-r.rowWidthMm/2<b-1; }); };
+  /* nový úsek hranola z časti [a, b] pôvodného úseku: kusy sa orežú, krátky koncový kus (pod 600 mm) sa spojí so susedným */
+  var clipRun=function(run, a, b){ var pcs=[];
+    run.pieces.forEach(function(pc){ var x=Math.max(pc.placed.a,a), y=Math.min(pc.placed.b,b), n={}, k; if(y-x<1) return; for(k in pc) if(own(pc,k)) n[k]=pc[k]; n.placed={a:x, b:y}; n.lengthMm=y-x; pcs.push(n); });
+    if(!pcs.length) pcs=[{pieceIndex:0, lengthMm:b-a, placed:{a:a, b:b}, perpOffsetMm:0}];
+    while(pcs.length>1&&pcs[0].lengthMm<MINPOLE&&pcs[0].lengthMm+pcs[1].lengthMm<=PL+1e-6){ var p0=pcs.shift(); pcs[0].placed={a:p0.placed.a, b:pcs[0].placed.b}; pcs[0].lengthMm=pcs[0].placed.b-pcs[0].placed.a; }
+    while(pcs.length>1&&pcs[pcs.length-1].lengthMm<MINPOLE&&pcs[pcs.length-1].lengthMm+pcs[pcs.length-2].lengthMm<=PL+1e-6){ var p1=pcs.pop(), q=pcs[pcs.length-1]; q.placed={a:q.placed.a, b:p1.placed.b}; q.lengthMm=q.placed.b-q.placed.a; }
+    pcs.forEach(function(pc, i){ pc.pieceIndex=i; });
+    return {run:{a:a, b:b}, pieces:pcs, joints:pcs.slice(1).map(function(pc, i){ return {jointIndex:i, type:'butt', axisCoord:pc.placed.a}; })}; };
+  var lines=pl.poles.poleLines, out=[], lmap=[], rmap=[], rchg={};
+  lines.forEach(function(Ln, i){
+    var keep=[], rm=[], perp=Ln.perpPosPhysical!=null?Ln.perpPosPhysical:Ln.perpPos, al=Ln.axis===ax?innerSpan(perp):null, sup=Ln.reason==='extra'||Ln.reason==='boundary-inner';
+    (Ln.runs||[]).forEach(function(run, j){ rm[j]=-1;
+      if(!al){ rm[j]=keep.length; keep.push(run); return; }
+      var a=Math.max(run.run.a,al[0]), b=Math.min(run.run.b,al[1]), iv=[[a,b]];
+      /* hranol pod spojom dosiek: kde sa pásy dosiek orezali, ostáva len pod pásmi, v ktorých spoj ostal (600 mm na pás ako v plánovači) */
+      if(sup&&!nearU(perp,a,b)){ var rs=rowsOver(run.run.a,run.run.b);
+        if(rs.some(function(r){ return rowChg[r.rowIndex]; })){ iv=[];
+          rs.sort(function(x,y){ return x.perpCoord-y.perpCoord; }).forEach(function(r){
+            if(!(seams[r.rowIndex]||[]).some(function(sm){ return Math.abs(perp-sm)<=230; })) return;
+            var x=Math.max(a,r.perpCoord-MINPOLE/2), y=Math.min(b,r.perpCoord+MINPOLE/2), last=iv[iv.length-1]; if(y-x<1) return;
+            if(last&&x<=last[1]+1) last[1]=Math.max(last[1],y); else iv.push([x,y]); }); } }
+      iv.forEach(function(q){
+        if(q[0]<=run.run.a+1e-6&&q[1]>=run.run.b-1e-6){ rm[j]=keep.length; keep.push(run); return; }
+        if(q[1]-q[0]<MINRUN) return;
+        rchg[out.length+':'+keep.length]=1; keep.push(clipRun(run,q[0],q[1])); }); });
+    rmap[i]=rm; if(keep.length){ lmap[i]=out.length; Ln.runs=keep; out.push(Ln); } else lmap[i]=-1; });
+  /* šikmé hranoly: os rovnobežne s okrajom, zvislo o „edge“ pod ním */
+  var sl=[];
+  faSlopes(w).forEach(function(s){
+    var S={x0:s[0]*10, y0:Math.min(Hb,Hb-s[1]*10+edge), x1:s[2]*10, y1:Math.min(Hb,Hb-s[3]*10+edge)}, len=Math.sqrt((S.x1-S.x0)*(S.x1-S.x0)+(S.y1-S.y0)*(S.y1-S.y0));
+    if(len<50) return;
+    var n=Math.max(1,Math.ceil(len/PL-1e-9)), pcs=[], c=function(q){ return ax==='x'?S.x0+(S.x1-S.x0)*q:S.y0+(S.y1-S.y0)*q; };
+    for(var i=0;i<n;i++){ var a=c(i/n), b=c((i+1)/n); pcs.push({pieceIndex:i, lengthMm:len/n, placed:{a:Math.min(a,b), b:Math.max(a,b)}, perpOffsetMm:0}); }
+    var Ln={axis:ax, reason:'slope', slope:S, lengthMm:len, perpPos:ax==='x'?(S.y0+S.y1)/2:(S.x0+S.x1)/2,
+      runs:[{run:{a:Math.min(c(0),c(1)), b:Math.max(c(0),c(1))}, pieces:pcs, joints:[]}]};
+    Ln.perpPosPhysical=Ln.perpPos; sl.push(out.length); out.push(Ln); });
+  pl.poles.poleLines=out;
+  /* --- skrutky / klipy --- */
+  var pieceAt=function(row, v){ var id=null; row.spans.forEach(function(sp){ sp.pieces.forEach(function(pc){ if(id==null&&v>=pc.span.a-1&&v<=pc.span.b+1) id=pc.id; }); }); return id; };
+  var con=pl.connectors&&pl.connectors.points;
+  if(con){ var keepC=[], hull=out.map(function(Ln){ var a=Infinity, b=-Infinity; Ln.runs.forEach(function(r){ a=Math.min(a,r.run.a); b=Math.max(b,r.run.b); }); return [a,b]; });
+    con.forEach(function(q){ var nl=lmap[q.poleLineIndex], row=rowBy[q.rowIndex]; if(nl==null||nl<0||!row) return;
+      var pid=pieceAt(row, pax==='y'?q.at.y:q.at.x); if(pid==null) return;
+      /* pás dosky musí hranol naozaj križovať (medzery medzi úsekmi toho istého hranola ráta plánovač, za jeho orezaný koniec už nie) */
+      if(row.perpCoord+row.rowWidthMm/2<hull[nl][0]+1||row.perpCoord-row.rowWidthMm/2>hull[nl][1]-1) return;
+      q.pieceId=pid; q.poleLineIndex=nl; keepC.push(q); });
+    sl.forEach(function(li){ var S=out[li].slope;
+      pl.planks.rows.forEach(function(row){ var c=row.perpCoord, x, y, along;
+        if(pax==='y'){ if(c<Math.min(S.x0,S.x1)||c>Math.max(S.x0,S.x1)||S.x1===S.x0) return; x=c; y=S.y0+(S.y1-S.y0)*(c-S.x0)/(S.x1-S.x0); along=y; }
+        else { if(c<Math.min(S.y0,S.y1)||c>Math.max(S.y0,S.y1)||S.y1===S.y0) return; y=c; x=S.x0+(S.x1-S.x0)*(c-S.y0)/(S.y1-S.y0); along=x; }
+        var pid=pieceAt(row, along); if(pid!=null) keepC.push({at:{x:x, y:y}, rowIndex:row.rowIndex, pieceId:pid, poleLineIndex:li}); }); });
+    pl.connectors.points=keepC; pl.connectors.total=keepC.length; pl.summary.connectorsTotal=keepC.length; }
+  /* --- hmoždinky --- */
+  var sup=pl.supports&&pl.supports.points;
+  if(sup){ var keepS=[], sp1=inp.supportSpacingMm||1000, so=inp.supportFirstOffsetMm==null?200:inp.supportFirstOffsetMm, mn=inp.supportMinPerRun||2;
+    var cnt=function(len){ return len>2*so?Math.max(mn, Math.ceil((len-2*so)/sp1-1e-9)+1):mn; }, frac=function(len, n, i){ return len>2*so&&n>1?(so+(len-2*so)*i/(n-1))/len:(i+1)/(n+1); };
+    sup.forEach(function(q){ var nl=lmap[q.poleLineIndex], rj=nl>=0&&rmap[q.poleLineIndex]?rmap[q.poleLineIndex][q.runIndex]:-1; if(nl==null||nl<0||rj==null||rj<0||rchg[nl+':'+rj]) return; q.poleLineIndex=nl; q.runIndex=rj; keepS.push(q); });
+    out.forEach(function(Ln, li){ var S=Ln.slope, perp=Ln.perpPosPhysical!=null?Ln.perpPosPhysical:Ln.perpPos;
+      Ln.runs.forEach(function(run, rj){ if(!S&&!rchg[li+':'+rj]) return;
+        var len=S?Ln.lengthMm:run.run.b-run.run.a, n=cnt(len);
+        for(var i=0;i<n;i++){ var f=frac(len,n,i), at, axc;
+          if(S){ at={x:S.x0+(S.x1-S.x0)*f, y:S.y0+(S.y1-S.y0)*f}; axc=ax==='x'?at.x:at.y; }
+          else { axc=run.run.a+len*f; at=ax==='x'?{x:axc, y:perp}:{x:perp, y:axc}; }
+          keepS.push({at:at, axisCoord:axc, poleLineIndex:li, runIndex:rj, supportIndex:i}); } }); });
+    pl.supports.points=keepS; pl.supports.total=keepS.length; pl.summary.supportsTotal=keepS.length; }
+  /* --- rozrez: kusy od najdlhšieho, každý do najmenšieho zvyšku, do ktorého sa zmestí --- */
+  var pack=function(items, seedList, stockLen, kind, minRe){
+    var bins=(seedList||[]).map(function(x){ return {id:x.fromStockId, cap:0, rem:x.lengthMm, cuts:[]}; }), maxN=0, nNew=0, used=0;
+    bins.forEach(function(b){ var m=/(\d+)$/.exec(String(b.id)); if(m) maxN=Math.max(maxN,+m[1]); });
+    items.slice().sort(function(a,b){ return b.L-a.L; }).forEach(function(p){ var best=null;
+      bins.forEach(function(b){ if(b.rem>=p.L-1e-6&&(!best||b.rem<best.rem)) best=b; });
+      if(!best){ nNew++; best={id:kind+'-'+(maxN+nNew), cap:Math.max(stockLen,p.L), rem:Math.max(stockLen,p.L), cuts:[]}; bins.push(best); }
+      best.rem=Math.max(0,best.rem-p.L); best.cuts.push(p); p.pc.rootStockId=best.id; used+=p.L; });
+    var lo=[], reMm=0, reN=0, trMm=0, trN=0;
+    bins.forEach(function(b){ if(b.rem<=1e-6) return; var re=b.rem>=minRe; lo.push({lengthMm:b.rem, kind:re?'reusable':'trash', fromStockId:b.id}); if(re){ reMm+=b.rem; reN++; } else { trMm+=b.rem; trN++; } });
+    return {bins:bins.filter(function(b){ return b.cuts.length; }), leftovers:lo,
+      summary:{stockBarsUsed:nNew, stockLengthMm:stockLen, stockTotalMm:nNew*stockLen, usedMm:used, reusableLeftoversMm:reMm, trashLeftoversMm:trMm, reusableLeftoversCount:reN, trashLeftoversCount:trN}}; };
+  var pit=[]; out.forEach(function(Ln, li){ Ln.runs.forEach(function(run){ run.pieces.forEach(function(pc){ pit.push({pc:pc, L:pc.lengthMm, li:li}); }); }); });
+  var PP=pack(pit, inp.initialPoleLeftovers, PL, 'pole', MINPOLE);
+  pl.poles.stock={stockBarsUsed:PP.summary.stockBarsUsed, cuts:PP.bins.map(function(b){ return {stockId:b.id, stockLengthMm:b.cap,
+    cuts:b.cuts.map(function(p){ return {usedLengthMm:p.L, 'for':{kind:'pole', lineIndex:p.li, pieceIndex:p.pc.pieceIndex}}; }), leftoverMm:b.rem}; }), leftovers:PP.leftovers};
+  pl.summary.poles=PP.summary;
+  var bit=[], ids={}; pl.planks.rows.forEach(function(row){ row.spans.forEach(function(sp){ sp.pieces.forEach(function(pc){ bit.push({pc:pc, L:pc.lengthMm}); ids[pc.id]=pc.span.a+'|'+pc.span.b; }); }); });
+  var BP=pack(bit, inp.initialPlankLeftovers, SL, 'plank', 50);
+  pl.planks.stock={stockPlanksUsed:BP.summary.stockBarsUsed, cuts:BP.bins.map(function(b){ return {stockId:b.id, stockLengthMm:b.cap,
+    cuts:b.cuts.map(function(p){ return {usedLengthMm:p.L, 'for':{kind:'plank', pieceId:p.pc.id}}; }), leftoverMm:b.rem}; }), leftovers:BP.leftovers};
+  pl.summary.planks=BP.summary;
+  /* rohová lišta: kusy z plánu (strany, ktoré ostali plánovaču) spolu s kusmi šikmých a nižších strán */
+  if(cornerSegs&&cornerSegs.length){ var sk=pl.skirting=pl.skirting||{}, cur=sk.stockByProfile&&sk.stockByProfile.corner, cit=[];
+    if(cur) (cur.cuts||[]).forEach(function(c){ (c.cuts||[]).forEach(function(u){ cit.push({L:u.usedLengthMm, pc:{}, f:u['for']}); }); });
+    cornerSegs.forEach(function(mm, i){ cit.push({L:mm, pc:{}, f:{kind:'skirting', profile:'corner', side:'slope', runIndex:2000000+i, pieceIndex:0}}); (sk.runs=sk.runs||[]).push({side:'slope', profile:'corner', lengthMm:mm}); });
+    var CP=pack(cit, (inp.initialSkirtingLeftovers||{}).corner, 2900, 'skirting-corner', 50);
+    sk.stockByProfile=sk.stockByProfile||{};
+    sk.stockByProfile.corner={stockBarsUsed:CP.summary.stockBarsUsed, cuts:CP.bins.map(function(b){ return {stockId:b.id, stockLengthMm:b.cap,
+      cuts:b.cuts.map(function(p){ return {usedLengthMm:p.L, 'for':p.f}; }), leftoverMm:b.rem}; }), leftovers:CP.leftovers};
+    pl.summary.skirting=pl.summary.skirting||{}; pl.summary.skirting.corner=CP.summary; }
+  /* varovania plánovača platia len pre kusy, ktoré orez nezmenil */
+  if(pl.planks.warnings&&pl.planks.warnings.length) pl.planks.warnings=pl.planks.warnings.filter(function(x){ var d=x&&x.data; if(!d||d.rowIndex==null) return true;
+    var id='plankPiece:'+d.rowIndex+':'+(d.spanIndex||0)+':'+(d.pieceIndex||0); return own(ids,id)&&ids[id]===orig[id]; });
+  pl.slope=true;
+  return pl;
+}
 function faValidate(){
   ERR_AT=null;
   var ks=faWallKeys();
   for(var i=0;i<ks.length;i++){ var k=ks[i], w=fa.walls[k], K=k.toUpperCase(), q=function(f){ return '[data-fw="'+k+'"][data-fk="'+f+'"]'; };
     if(!(w.l>=FA_WALL_MIN&&w.l<=FA_WALL_LMAX)) return errAt({q:[q('l')], box:'faErrW-'+k, wall:k, fix:unitFix(q('l'), w.l, FA_WALL_MIN, FA_WALL_LMAX)}, 'Dĺžka steny '+K+' musí byť od '+FA_WALL_MIN+' do '+FA_WALL_LMAX+' cm.');
     if(!(w.h>=FA_WALL_MIN&&w.h<=FA_WALL_HMAX)) return errAt({q:[q('h')], box:'faErrW-'+k, wall:k, fix:unitFix(q('h'), w.h, FA_WALL_MIN, FA_WALL_HMAX)}, 'Výška steny '+K+' musí byť od '+FA_WALL_MIN+' do '+FA_WALL_HMAX+' cm.');
+    /* šikmý vrch / štít: druhá výška (vpravo, resp. v hrebeni) */
+    if(w.t==='s'||w.t==='g'){ var q2=q('h2'), lab=w.t==='g'?'Výška v hrebeni':'Výška vpravo';
+      if(!(w.h2>=FA_WALL_MIN&&w.h2<=FA_WALL_HMAX)) return errAt({q:[q2], box:'faErrW-'+k, wall:k, fix:unitFix(q2, w.h2, FA_WALL_MIN, FA_WALL_HMAX)}, lab+' steny '+K+' musí byť od '+FA_WALL_MIN+' do '+FA_WALL_HMAX+' cm.');
+      if(w.t==='g'&&!(w.h2>w.h)) return errAt({q:[q2], box:'faErrW-'+k, wall:k}, 'Výška v hrebeni steny '+K+' musí byť väčšia ako výška po odkvap ('+fmt(w.h,1)+' cm).'); }
   }
   return '';
 }
@@ -2472,12 +2677,16 @@ function faOpeningsErr(){
       if(!(o.w>=10&&o.h>=10)) return errAt(at(['w','h'].filter(function(f){ return !(o[f]>=10); })), n+': šírka aj výška musia byť aspoň 10 cm.');
       if(!(o.x>=0&&o.y>=0)) return errAt(at(['x','y'].filter(function(f){ return !(o[f]>=0); })), n+': poloha zľava aj od zeme musí byť aspoň 0 cm.');
       if(o.x+o.w>w.l+1e-9) return errAt(at(['x','w']), n+' '+kd.v+' stenu do strany: zľava '+fmt(o.x,1)+' cm + šírka '+fmt(o.w,1)+' cm je viac ako dĺžka steny '+fmt(w.l,1)+' cm.');
-      if(o.y+o.h>w.h+1e-9) return errAt(at(['y','h']), n+' '+kd.v+' stenu nahor: od zeme '+fmt(o.y,1)+' cm + výška '+fmt(o.h,1)+' cm je viac ako výška steny '+fmt(w.h,1)+' cm.');
+      /* vrch otvoru pod vrchným okrajom steny (pri šikmom vrchu v oboch horných rohoch otvoru) */
+      var tm=Math.min(faTopAt(w,o.x), faTopAt(w,o.x+o.w));
+      if(o.y+o.h>tm+1e-9) return errAt(at(['y','h']), faSl(w)&&o.y+o.h<=faHmax(w)+1e-9
+        ? n+' '+kd.v+' šikmý okraj steny: stena je v tom mieste vysoká '+fmt(tm,1)+' cm, otvor siaha do '+fmt(o.y+o.h,1)+' cm. Posuňte '+kd.a+' nižšie alebo ďalej od okraja.'
+        : n+' '+kd.v+' stenu nahor: od zeme '+fmt(o.y,1)+' cm + výška '+fmt(o.h,1)+' cm je viac ako výška steny '+fmt(faHmax(w),1)+' cm.');
       for(var q=0;q<j;q++){ var p=w.o[q];
         if(Math.min(o.x+o.w,p.x+p.w)-Math.max(o.x,p.x)>1e-9&&Math.min(o.y+o.h,p.y+p.h)-Math.max(o.y,p.y)>1e-9) return errAt(at(['x','y']), n+' '+kd.p+' s '+faKind(p).i+' '+(q+1)+'. Posuňte '+kd.a+' alebo zmenšite.'); }
       oa+=o.w*o.h;
     }
-    if(w.o.length&&oa>=w.l*w.h-1e-6) return errAt({q:[], box:'faErrW-'+k, wall:k}, 'Okná a dvere zakrývajú celú stenu '+K+', nie je čo obložiť. Zmenšite ich alebo zvoľte iný počet stien.');
+    if(w.o.length&&oa>=faAreaCm2(w)-1e-6) return errAt({q:[], box:'faErrW-'+k, wall:k}, 'Okná a dvere zakrývajú celú stenu '+K+', nie je čo obložiť. Zmenšite ich alebo zvoľte iný počet stien.');
   }
   return '';
 }
@@ -2525,7 +2734,7 @@ function runFacadePlannerWith(withConnectors, strategy){
 function facadePlan(withConnectors, strategy){
   var ks=faWallKeys(), openings={}, borders={};
   ks.forEach(function(k){ var w=fa.walls[k];
-    openings[k]=w.o.map(function(o){ var H=w.h*10, h=o.h*10; return {x:o.x*10, y:Math.max(0,H-o.y*10-h), w:o.w*10, h:h, kind:o.kind}; });
+    openings[k]=w.o.map(function(o){ var H=faHmax(w)*10, h=o.h*10; return {x:o.x*10, y:Math.max(0,H-o.y*10-h), w:o.w*10, h:h, kind:o.kind}; });
     borders[k]=w.b; });
   var wiz=function(p){
     if(p==='facade.walls.openings') return openings;
@@ -2535,19 +2744,23 @@ function facadePlan(withConnectors, strategy){
     return undefined;
   };
   var FM=FA_MAT[fa.mat], glob={materialGroupKey:FM.perPiece?'wpc':fa.mat, boardDirection:fa.dir, hidePlankLines:false, strategy:strategy||'fresh-first'};
-  var order=ks.slice().sort(function(x,y){ var a=fa.walls[x], b=fa.walls[y]; return (b.l*b.h-a.l*a.h)||x.localeCompare(y); });
+  var order=ks.slice().sort(function(x,y){ var a=fa.walls[x], b=fa.walls[y]; return (faAreaCm2(b)-faAreaCm2(a))||x.localeCompare(y); });
   var plans=[], byWall={}, holes={}, left=null, seed={}, done=[];
   order.forEach(function(k){
     /* d3 vráti null, keď otvory (po zlúčení medzier do 2 cm ako na webe) zakryjú celú stenu: stena sa neobkladá a ako na webe (f_)
        sa celá odpočíta z plochy – inak by sa započítala do čistej plochy a montáže */
-    var w=fa.walls[k], inp=WP.d3('facade',k,w.l*10,w.h*10,wiz,glob); if(!inp){ if(w.l>0&&w.h>0) holes[k]=[{x0:0,y0:0,x1:w.l*10,y1:w.h*10}]; return; }
+    var w=fa.walls[k], Hb=faHmax(w), inp=WP.d3('facade',k,w.l*10,Hb*10,wiz,glob); if(!inp){ if(w.l>0&&Hb>0) holes[k]=[{x0:0,y0:0,x1:w.l*10,y1:Hb*10}]; return; }
     holes[k]=inp.shapeParams.holes||[];
     if(FM.perPiece){ inp.plankWidthMm=FM.boardW; inp.plankGapMm=2; }
     if(left){ if(left.planks.length) inp.initialPlankLeftovers=left.planks; if(left.poles.length) inp.initialPoleLeftovers=left.poles; if(Object.keys(left.skirting).length) inp.initialSkirtingLeftovers=left.skirting; }
     /* rezný plán: dosky a hranoly, ktorých zvyšok do tejto steny prichádza z predchádzajúcich. Plánovač čísluje nové dosky od najvyššieho čísla
        medzi zvyškami, nie medzi všetkými doskami – rovnaké číslo na dvoch stenách je tá istá doska len vtedy, keď prišla ako zvyšok (cutStocks). */
     seed[k]={planks:left?left.planks.map(function(x){ return x.fromStockId; }):[], poles:left?left.poles.map(function(x){ return x.fromStockId; }):[]}; done.push(k);
-    var pl=WP.pn(inp,{includeConnectorPoints:!!withConnectors, includeSupportPoints:true}); plans.push(pl); byWall[k]=pl; left=WP.s3(pl);
+    /* šikmý vrch / štít: naplánuje sa obdĺžnik l × najväčšia výška (lišty zo skutočných dĺžok strán) a plán sa oreže podľa šikmého okraja */
+    var sl=faSl(w), cs=sl?faSlopeSkirt(inp, w):null;
+    var pl=WP.pn(inp,{includeConnectorPoints:!!withConnectors||!!sl, includeSupportPoints:true});
+    if(sl) faSlopeCut(pl, w, holes[k], inp, cs);
+    plans.push(pl); byWall[k]=pl; left=WP.s3(pl);
   });
   if(!plans.length) return null;
   return {acc:WP.c3(plans, plans[plans.length-1]), byWall:byWall, holes:holes, order:done, seed:seed};
@@ -2571,7 +2784,7 @@ function calcFacadeFrom(R, choice){
   var ks=faWallKeys(), acc=R.acc, lines=[], open=[], total=0, custom=fa.ctype==='custom';
   var mt=state.montage||'provider', self=mt!=='provider', noCut=mt==='self-no-cut';
   var gross=0, holesA=0;
-  ks.forEach(function(k){ var w=fa.walls[k]; gross+=w.l*w.h/10000; (R.holes[k]||[]).forEach(function(h){ holesA+=(h.x1-h.x0)*(h.y1-h.y0)/1e6; }); });
+  ks.forEach(function(k){ var w=fa.walls[k]; gross+=faAreaCm2(w)/10000; (R.holes[k]||[]).forEach(function(h){ holesA+=(h.x1-h.x0)*(h.y1-h.y0)/1e6; }); });
   var net=Math.max(0,gross-holesA), M=FA_MAT[fa.mat], lamel=!M.perPiece&&fa.mat!=='wpc', perPiece=!!M.perPiece;
   var nb=acc.planks.stockBarsUsed, stockM=acc.planks.stockTotalMm/1000, usedX=acc.planks.usedMm/1000;
   var bp=mt==='self'?M.priceSelf:M.price, qtyM=noCut?stockM:usedX;
@@ -2608,7 +2821,7 @@ function calcFacadeFrom(R, choice){
   var sk=acc.skirting||{};
   if(perPiece){
     /* lišta z celej dosky 5,8 m: po stranách stien a okolo otvorov (šírka + 2 × výška); kusy sa skladajú zo zvyškov */
-    var segs=[], hasOp=false; ks.forEach(function(k){ var w=fa.walls[k], L=w.l/100, Hh=w.h/100, len={a:L,b:Hh,c:L,d:Hh};
+    var segs=[], hasOp=false; ks.forEach(function(k){ var w=fa.walls[k], len=faSideLens(w);
       ['a','b','c','d'].forEach(function(sd){ var t=w.b[sd]; if(t&&t!=='none'&&len[sd]>0) segs.push(len[sd]); });
       w.o.forEach(function(o){ if(o.w>0){ segs.push(o.w/100); hasOp=true; } if(o.h>0){ segs.push(o.h/100); segs.push(o.h/100); hasOp=true; } }); });
     var npc=0, bins=[], rest=[]; segs.forEach(function(L){ while(L>5.8+1e-9){ npc++; L-=5.8; } if(L>1e-9) rest.push(L); });
@@ -2623,7 +2836,7 @@ function calcFacadeFrom(R, choice){
   if(sk.corner&&sk.corner.stockBarsUsed>0) lines.push({t:'Lišta rohová 2,9 m ('+fmt(sk.corner.usedMm/1000,2)+' m)', s:sk.corner.stockBarsUsed+' ks × '+eur(rules.listaPrice), v:itemPrice(sk.corner.stockBarsUsed,rules.listaPrice)});
   }
   var nsk=0;
-  ks.forEach(function(k){ var w=fa.walls[k], L=w.l/100, Hh=w.h/100, len={a:L,b:Hh,c:L,d:Hh};
+  ks.forEach(function(k){ var w=fa.walls[k], len=faSideLens(w);
     ['a','b','c','d'].forEach(function(sd){ var t=w.b[sd]; if(t&&t!=='none'&&len[sd]>0) nsk+=screwsForRun(len[sd],2.9); });
     w.o.forEach(function(o){ if(o.w>0) nsk+=screwsForRun(o.w/100,2.9); if(o.h>0){ nsk+=2*screwsForRun(o.h/100,2.9); } }); });
   if(!perPiece&&nsk>0) lines.push({t:'Skrutka k lište', s:nsk+' ks × '+eur(rules.listaScrewPrice), v:itemPrice(nsk,rules.listaScrewPrice)});
@@ -4598,7 +4811,7 @@ function faWalls3D(){
   /* rozmer na kreslenie zastropený na povolený rozsah (chybný rozmer pri písaní – faValidate – nenakreslí kilometrovú ani zápornú stenu);
      platné rozmery bez zmeny */
   var cl=function(v,mx){ v=+v; return isFinite(v)?Math.min(Math.max(v,FA_WALL_MIN),mx):FA_WALL_MIN; };
-  var ks=faWallKeys(), L=function(k){ return cl(fa.walls[k].l,FA_WALL_LMAX)/100; }, H=function(k){ return cl(fa.walls[k].h,FA_WALL_HMAX)/100; }, out={};
+  var ks=faWallKeys(), L=function(k){ return cl(fa.walls[k].l,FA_WALL_LMAX)/100; }, H=function(k){ return cl(faHmax(fa.walls[k]),FA_WALL_HMAX)/100; }, out={};   /* pri šikmom vrchu najväčšia výška steny */
   var a=L('a');
   out.a={sx:0,sz:0,dx:1,dz:0,nx:0,nz:1};
   if(fa.arr==='2-walls'){ out.b={sx:a,sz:0,dx:0,dz:-1,nx:1,nz:0}; }
@@ -4656,12 +4869,12 @@ function faLisCount(w){ var n=0; FA_SIDES.forEach(function(sd){ var b=w.b[sd[0]]
 function faTabVal(k, s){ var w=fa.walls[k];
   if(s===2) return faOpsTxt([w]);
   if(s===4){ var n=faLisCount(w); return n?n+' '+lnPl(n,'lišta','lišty','líšt'):'bez líšt'; }
-  return fmt(w.l/100,2)+' × '+fmt(w.h/100,2)+' m'; }
+  return faDimTxt(w); }
 function faTabs(s){ var ks=faWallKeys(), cur=faWallCur(); if(ks.length<2) return '';
   return '<div class="seg walltabs" role="group" aria-label="Stena">'+ks.map(function(k){ return '<button type="button" data-fwtab="'+k+'" data-fwstep="'+s+'" aria-pressed="'+(k===cur)+'"><b>Stena '+k.toUpperCase()+'</b><small>'+esc(faTabVal(k,s))+'</small></button>'; }).join('')+'</div>'; }
 function faCard(k, inner){ return '<div class="wallcard fwcard'+(k===faWallCur()?'':' off')+'" data-fwcard="'+k+'"><h4 class="fwh">Stena '+k.toUpperCase()+'</h4>'+inner+'</div>'; }
 /* zarovnanie stien má zmysel len pri stenách rôznej výšky */
-function faAlignNeeded(){ var ks=faWallKeys(); return ks.some(function(k){ return fa.walls[k].h!==fa.walls[ks[0]].h; }); }
+function faAlignNeeded(){ var ks=faWallKeys(); return ks.some(function(k){ return faHmax(fa.walls[k])!==faHmax(fa.walls[ks[0]]); }); }
 /* vybraná stena: záložky, karty a texty záložiek bez prekreslenia panela (po prepočte aj pri písaní rozmeru) */
 function faWallSel(k){ if(faWallKeys().indexOf(k)<0) return; FA_WALL=k; faWallSync(); faLabHi(); }
 /* štítok vybranej steny v 3D je žltý (pri viacerých stenách) */
@@ -4756,9 +4969,15 @@ function renderFacadePanel(){
     +'<div id="faAlign"'+(faAlignNeeded()?'':' hidden')+'><p class="note">Zarovnanie stien rôznej výšky</p>'+seg('falign',[['top','Hore'],['center','Stred'],['bottom','Dole']],fa.align)+'</div></div>';
   h+='<div class="sec" data-step="1"><h3>Rozmery stien v cm</h3>'+faTabs(1);
   ks.forEach(function(k){ var w=fa.walls[k];
+    /* vrch steny: rovný, šikmý (výška vľavo a vpravo) alebo štít (výška po odkvap a v hrebeni) – v145 */
+    var st=(w.t==='s'||w.t==='g')?w.t:'';
     h+=faCard(k, '<div class="fields">'
       +'<label class="f">Dĺžka (cm)<input type="number" min="'+FA_WALL_MIN+'" max="'+FA_WALL_LMAX+'" step="5" data-fw="'+k+'" data-fk="l" value="'+esc(w.l)+'"></label>'
-      +'<label class="f">Výška (cm)<input type="number" min="'+FA_WALL_MIN+'" max="'+FA_WALL_HMAX+'" step="5" data-fw="'+k+'" data-fk="h" value="'+esc(w.h)+'"></label></div>'
+      +'<label class="f">'+(st==='s'?'Výška vľavo (cm)':(st==='g'?'Výška po odkvap (cm)':'Výška (cm)'))+'<input type="number" min="'+FA_WALL_MIN+'" max="'+FA_WALL_HMAX+'" step="5" data-fw="'+k+'" data-fk="h" value="'+esc(w.h)+'"></label>'
+      +(st?'<label class="f">'+(st==='s'?'Výška vpravo (cm)':'Výška v hrebeni (cm)')+'<input type="number" min="'+FA_WALL_MIN+'" max="'+FA_WALL_HMAX+'" step="5" data-fw="'+k+'" data-fk="h2" value="'+esc(w.h2)+'"></label>':'')+'</div>'
+      +'<p class="note" style="margin:10px 0 4px">Vrch steny</p><div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="Vrch steny '+k.toUpperCase()+'">'
+      +[['','Rovný'],['s','Šikmý'],['g','Štít']].map(function(it){ return '<button type="button" data-fwt="'+k+'" data-v="'+it[0]+'" aria-pressed="'+(it[0]===st)+'">'+it[1]+'</button>'; }).join('')+'</div>'
+      +(st?'<p class="note">'+(st==='s'?'Šikmý vrch: stena má vľavo a vpravo inú výšku (pultová strecha).':'Štít: stena je po odkvap rovná a nad ním do trojuholníka s hrebeňom v strede.')+' Lamely a dosky sa režú do šikmého okraja, okná a dvere musia byť pod ním.</p>':'')
       +'<p class="error" id="faErrW-'+k+'" data-ferr hidden></p>'); });
   h+='<p class="error" id="faErr" hidden></p></div>';
   /* krok 2: okná a dvere vybranej steny (očíslované ako v hláškach a na štítku v 3D – „Okno 1“, „Dvere 2“; hláška otvoru je pod jeho riadkom) */
@@ -4817,7 +5036,7 @@ var FA_ADD_GAP=30, FA_ADD_MIN=40, FA_ADD_EDGE=20;
 /* kind 'door': dvere 90 × 210 cm od zeme (na nízkej stene nižšie), užšie najviac na 60 cm. Od hrán steny aspoň FA_ADD_EDGE (predtým sa ďalšie okno dalo až k hrane
    a jeho rám v 3D prečnieval cez roh); na stene užšej ako otvor s okrajmi bez okraja. */
 function faAddSpot(w, kind){
-  var door=kind==='door', nw=Math.min(door?90:120,w.l), nh=Math.min(door?210:140,w.h), y=door?0:Math.max(0,Math.min(90,w.h-nh)), G=FA_ADD_GAP;
+  var hh=faSl(w)?Math.min(+w.h,+w.h2):w.h /* šikmý vrch: nižšia z výšok, otvor tak nevyjde nad šikmý okraj */, door=kind==='door', nw=Math.min(door?90:120,w.l), nh=Math.min(door?210:140,hh), y=door?0:Math.max(0,Math.min(90,hh-nh)), G=FA_ADD_GAP;
   var E=Math.min(FA_ADD_EDGE, Math.max(0,(w.l-nw)/2)), kd=door?'door':'window';
   /* obsadené úseky v páse nového okna (otvory, ktoré doň zasahujú) aj s medzerou okolo */
   var occ=w.o.filter(function(o){ return o.y<y+nh&&o.y+o.h>y; }).map(function(o){ return [o.x-G, o.x+o.w+G]; }).sort(function(a,b){ return a[0]-b[0]; });
@@ -4835,7 +5054,7 @@ function faAddSpot(w, kind){
    stredom na tom istom mieste; zmena sa ohlási (predtým ostali dvere 90 cm nad zemou v rozmere okna). Vráti text pre toast alebo ''. */
 function faDoorFit(w, o, j){
   var ch=[];
-  if(o.w===120&&o.h===140){ var nw=Math.min(90,w.l), nh=Math.min(210,w.h); o.x=Math.max(0,Math.min(w.l-nw, Math.round(o.x+(o.w-nw)/2))); o.w=nw; o.h=nh; ch.push('rozmer '+fmt(nw,1)+' × '+fmt(nh,1)+' cm'); }
+  if(o.w===120&&o.h===140){ var nw=Math.min(90,w.l), nh=Math.min(210,faSl(w)?Math.min(+w.h,+w.h2):w.h); o.x=Math.max(0,Math.min(w.l-nw, Math.round(o.x+(o.w-nw)/2))); o.w=nw; o.h=nh; ch.push('rozmer '+fmt(nw,1)+' × '+fmt(nh,1)+' cm'); }
   if(o.y!==0){ o.y=0; ch.unshift('od zeme 0 cm'); }
   return ch.length ? faOpName(o,j)+': '+ch.join(', ')+'. Rozmery môžete upraviť.' : '';
 }
@@ -4869,6 +5088,10 @@ function bindFacade(){
     /* zateplenie Nie / Áno: pri Áno naposledy zadaná hrúbka (inak 10 cm), pole hrúbky sa ukáže */
     else if(d.fins!=null){ if(d.fins==='1'){ if(!(fa.ins>0)) fa.ins=FA_INS_LAST||10; } else { if(fa.ins>0) FA_INS_LAST=fa.ins; fa.ins=0; } }
     else if(d.falis){ faLisSet(d.falis, d.v); return; }
+    /* vrch steny: rovný / šikmý / štít; druhá výška sa pri prvom zapnutí doplní (šikmý + 1 m, štít hrebeň o štvrtinu dĺžky steny vyššie) */
+    else if(d.fwt){ var ww=fa.walls[d.fwt]; if(!ww) return;
+      if(d.v==='s'||d.v==='g'){ ww.t=d.v; if(!(ww.h2>0)||(d.v==='g'&&!(ww.h2>ww.h))) ww.h2=Math.min(FA_WALL_HMAX, Math.round(ww.h+(d.v==='g'?Math.max(50,ww.l/4):100))); }
+      else { delete ww.t; delete ww.h2; } }
     else if(d.fadd){ var w=fa.walls[d.fadd]; FA_WALL=d.fadd; if(w.o.length>=CFG_MAX_OPENINGS){ toast('Na jednej stene najviac '+CFG_MAX_OPENINGS+' okien a dverí.'); return; }
       var no=faAddSpot(w, d.fkind); if(!no){ toast('Na stene '+d.fadd.toUpperCase()+' už nie je voľné miesto na '+(d.fkind==='door'?'ďalšie dvere':'ďalšie okno')+'. Zmenšite alebo posuňte ostatné otvory.'); return; }
       w.o.push(no); }
@@ -5066,7 +5289,8 @@ function planData(){
   if(r.facade){
     var R=r.R; /* ten istý plán, z ktorého je cena (planPick/faPick ho majú v keši) */
     var M=FA_MAT[fa.mat]; dec={name:M.label+' '+FA_COL[fa.color][0]};
-    faWallKeys().forEach(function(k,ix){ var pl=R.byWall[k]; if(!pl) return; drawings.push({title:'Stena '+(ix+1)+' ('+k.toUpperCase()+')', plan:pl, W:fa.walls[k].l*10, H:fa.walls[k].h*10, wall:k, lx:'Dĺžka', ly:'Výška'}); });
+    faWallKeys().forEach(function(k,ix){ var pl=R.byWall[k]; if(!pl) return; var wd=fa.walls[k], sd=faSl(wd);
+      drawings.push({title:'Stena '+(ix+1)+' ('+k.toUpperCase()+')'+(sd==='g'?' – štít, po odkvap '+Math.round(wd.h*10)+' mm':(sd==='s'?' – šikmý vrch, vľavo '+Math.round(wd.h*10)+' mm, vpravo '+Math.round(wd.h2*10)+' mm':'')), plan:pl, W:wd.l*10, H:faHmax(wd)*10, wall:k, lx:'Dĺžka', ly:sd==='g'?'Výška v hrebeni':(sd?'Najväčšia výška':'Výška')}); });
   } else {
     var plan=r.plan;
     var D=curDecor(); dec={name:curMat().short+' '+D.name};
@@ -5091,7 +5315,7 @@ function planData(){
 }
 function esc(t){ return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function planSvg(d, P){
-  var W=d.W, H=d.H, pad=Math.max(W,H)*0.08, fs=Math.max(W,H)/48, plan=d.plan, pAx=plan.planks.plankAxis, out=[];
+  var W=d.W, H=d.H, pad=Math.max(W,H)*0.08, fs=Math.max(W,H)/48, plan=d.plan, pAx=plan.planks.plankAxis, out=[], clipId='';
   var bx0=0, by0=0, bx1=W, by1=H, SP=(!d.wall&&P.schod)?P.schod:null; if(SP) SP.pts.forEach(function(q){ bx0=Math.min(bx0,q[0]); by0=Math.min(by0,q[1]); bx1=Math.max(bx1,q[0]); by1=Math.max(by1,q[1]); });
   out.push('<svg viewBox="'+(bx0-pad)+' '+(by0-pad)+' '+(bx1-bx0+2*pad)+' '+(by1-by0+2*pad)+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Nákres: '+esc(d.title)+'">');
   /* obrys */
@@ -5101,8 +5325,15 @@ function planSvg(d, P){
     holes().forEach(function(h){ out.push('<polygon points="'+h.map(function(q){return (q[0]*10)+','+(q[1]*10);}).join(' ')+'" fill="#CFE9F3" stroke="#9AA19A" stroke-width="'+(fs*0.12)+'"/>');
       var xs=h.map(function(q){return q[0]*10;}), ys=h.map(function(q){return q[1]*10;}), cx=(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2, cy=(Math.min.apply(null,ys)+Math.max.apply(null,ys))/2;
       out.push('<text x="'+cx+'" y="'+cy+'" font-size="'+fs+'" fill="#3F7F9A" text-anchor="middle" dominant-baseline="central">bazén</text>'); });
-  } else out.push('<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#F4F5F2" stroke="#9AA19A" stroke-width="'+(fs*0.12)+'"/>');
+  } else {
+    /* stena so šikmým vrchom: obrys mnohouholníka a orez dosiek podľa neho (doska v pláne siaha po najvyššie miesto svojho pásu) */
+    var wS=fa.walls[d.wall], slS=faSl(wS);
+    if(slS){ var pp2=faPoly(wS).map(function(q){ return (q[0]*10)+','+(H-q[1]*10); }).join(' '); clipId='faClip-'+d.wall;
+      out.push('<defs><clipPath id="'+clipId+'"><polygon points="'+pp2+'"/></clipPath></defs><polygon points="'+pp2+'" fill="#F4F5F2" stroke="#9AA19A" stroke-width="'+(fs*0.12)+'"/>'); }
+    else out.push('<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#F4F5F2" stroke="#9AA19A" stroke-width="'+(fs*0.12)+'"/>');
+  }
   /* dosky */
+  if(clipId&&PLAN_LAYERS.boards) out.push('<g clip-path="url(#'+clipId+')">');
   if(PLAN_LAYERS.boards) P.pieces.forEach(function(p){ if(p.d!==d) return;
     var a=p.pc.span.a, b=p.pc.span.b, c=p.row.perpCoord+(p.pc.perpOffsetMm||0), w=p.Wd, x,y,ww,hh;
     if(pAx==='x'){ x=a; y=c-w/2; ww=b-a; hh=w; } else { x=c-w/2; y=a; ww=w; hh=b-a; }
@@ -5110,13 +5341,20 @@ function planSvg(d, P){
     var tf=Math.min(fs*0.75, w*0.75); if(tf>fs*0.25){ var cx=x+ww/2, cy=y+hh/2;
       out.push('<text x="'+cx+'" y="'+cy+'" font-size="'+tf+'" fill="#B2455C" font-weight="700" text-anchor="middle" dominant-baseline="central"'+(pAx==='y'?' transform="rotate(-90 '+cx+' '+cy+')"':'')+'>'+p.tag+'</text>'); }
   });
+  if(clipId&&PLAN_LAYERS.boards) out.push('</g>');
   /* hranoly */
+  if(clipId&&PLAN_LAYERS.beams) out.push('<g clip-path="url(#'+clipId+')">');
   if(PLAN_LAYERS.beams) P.poles.forEach(function(p){ if(p.d!==d) return;
+    /* šikmý hranol pozdĺž okraja (faSlopeCut) */
+    if(p.line.slope){ var S=p.line.slope, nn=(p.line.runs[0].pieces||[]).length||1, q0=p.pc.pieceIndex/nn, q1=(p.pc.pieceIndex+1)/nn, sx0=S.x0+(S.x1-S.x0)*q0, sy0=S.y0+(S.y1-S.y0)*q0, sx1=S.x0+(S.x1-S.x0)*q1, sy1=S.y0+(S.y1-S.y0)*q1, mx=(sx0+sx1)/2, my=(sy0+sy1)/2;
+      out.push('<line x1="'+sx0+'" y1="'+sy0+'" x2="'+sx1+'" y2="'+sy1+'" stroke="#7DBE82" stroke-opacity=".85" stroke-width="30"/>');
+      out.push('<text x="'+mx+'" y="'+my+'" font-size="'+(fs*0.6)+'" fill="#1E5A26" font-weight="700" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#fff" stroke-width="'+(fs*0.12)+'" transform="rotate('+(Math.atan2(sy1-sy0,sx1-sx0)*180/Math.PI)+' '+mx+' '+my+')">'+p.tag+'</text>'); return; }
     var a=p.pc.placed.a, b=p.pc.placed.b, c=(p.line.perpPosPhysical!=null?p.line.perpPosPhysical:p.line.perpPos)+(p.pc.perpOffsetMm||0), w=30, x,y,ww,hh;
     if(p.line.axis==='x'){ x=a; y=c-w/2; ww=b-a; hh=w; } else { x=c-w/2; y=a; ww=w; hh=b-a; }
     out.push('<rect x="'+x+'" y="'+y+'" width="'+ww+'" height="'+hh+'" fill="#7DBE82" fill-opacity=".85" stroke="#2F7A3A" stroke-width="'+(fs*0.05)+'"/>');
     var cx=x+ww/2, cy=y+hh/2; out.push('<text x="'+cx+'" y="'+cy+'" font-size="'+(fs*0.6)+'" fill="#1E5A26" font-weight="700" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#fff" stroke-width="'+(fs*0.12)+'"'+(p.line.axis==='y'?' transform="rotate(-90 '+cx+' '+cy+')"':'')+'>'+p.tag+'</text>');
   });
+  if(clipId&&PLAN_LAYERS.beams) out.push('</g>');
   /* schod: dosky stupňov, hranoly a obrys (lišta) */
   if(SP) SP.shapes.forEach(function(sh){ if(sh.k==='b'&&!PLAN_LAYERS.boards) return; if(sh.k==='h'&&!PLAN_LAYERS.beams) return;
     var pp=sh.pts.map(function(q){ return q[0]+','+q[1]; }).join(' '), cx=(sh.pts[0][0]+sh.pts[2][0])/2, cy=(sh.pts[0][1]+sh.pts[2][1])/2, rot=sh.vert?' transform="rotate(-90 '+cx+' '+cy+')"':'';
@@ -6752,6 +6990,7 @@ var I18N={
 "Narežte mi dosky na mieru":["Cut the boards to size for me","Dielen auf Maß zuschneiden","Vágják méretre a deszkákat"],
 "Celé dosky 5,8 m, režem si sám":["Full 5.8 m boards, I cut them myself","Ganze 5,8-m-Dielen, ich schneide selbst","Teljes 5,8 m-es deszkák, magam vágom"],
 "Doprava":["Delivery","Lieferung","Szállítás"],
+"Vrch steny":["Top of the wall", "Oberer Wandabschluss", "A fal teteje"], "Šikmý":["Sloped", "Schräg", "Ferde"], "Štít":["Gable", "Giebel", "Oromfal"], "Výška vľavo (cm)":["Height on the left (cm)", "Höhe links (cm)", "Magasság balra (cm)"], "Výška vpravo (cm)":["Height on the right (cm)", "Höhe rechts (cm)", "Magasság jobbra (cm)"], "Výška po odkvap (cm)":["Height to the eaves (cm)", "Höhe bis zur Traufe (cm)", "Magasság az ereszig (cm)"], "Výška v hrebeni (cm)":["Height at the ridge (cm)", "Höhe am First (cm)", "Magasság a gerincnél (cm)"], "Šikmý vrch: stena má vľavo a vpravo inú výšku (pultová strecha). Lamely a dosky sa režú do šikmého okraja, okná a dvere musia byť pod ním.":["Sloped top: the wall has a different height on the left and on the right (mono-pitch roof). Slats and boards are cut to the sloped edge; windows and doors must be below it.", "Schräger Abschluss: Die Wand ist links und rechts unterschiedlich hoch (Pultdach). Lamellen und Dielen werden an der Schräge zugeschnitten; Fenster und Türen müssen darunter liegen.", "Ferde tető: a fal bal és jobb oldalon eltérő magasságú (félnyeregtető). A lamellákat és deszkákat a ferde élhez vágjuk; az ablakoknak és ajtóknak alatta kell lenniük."], "Štít: stena je po odkvap rovná a nad ním do trojuholníka s hrebeňom v strede. Lamely a dosky sa režú do šikmého okraja, okná a dvere musia byť pod ním.":["Gable: the wall is straight up to the eaves and triangular above, with the ridge in the middle. Slats and boards are cut to the sloped edge; windows and doors must be below it.", "Giebel: Die Wand ist bis zur Traufe gerade und darüber dreieckig mit dem First in der Mitte. Lamellen und Dielen werden an der Schräge zugeschnitten; Fenster und Türen müssen darunter liegen.", "Oromfal: a fal az ereszig egyenes, felette háromszög alakú, a gerinc középen van. A lamellákat és deszkákat a ferde élhez vágjuk; az ablakoknak és ajtóknak alatta kell lenniük."],
 "Doprava na miesto realizácie":["Delivery to the installation site", "Lieferung zum Ausführungsort", "Szállítás a kivitelezés helyére"], "Osobný odber":["Pickup", "Abholung", "Személyes átvétel"], "Osobný odber vo Zvolene":["Pickup in Zvolen", "Abholung in Zvolen", "Személyes átvétel Zvolenben"], "osobný odber vo Zvolene":["pickup in Zvolen", "Abholung in Zvolen", "személyes átvétel Zvolenben"], "osobný odber":["pickup", "Abholung", "személyes átvétel"], "bez dopravy":["no delivery", "ohne Lieferung", "szállítás nélkül"], "oznámime":["we will let you know", "teilen wir mit", "közöljük"], "po dohode":["by agreement", "nach Vereinbarung", "megegyezés szerint"], "na miesto realizácie – cenu overíme u externého prepravcu":["to the installation site – we check the price with an external carrier", "zum Ausführungsort – den Preis klären wir mit einer externen Spedition", "a kivitelezés helyére – az árat külső fuvarozónál ellenőrizzük"], "cenu dopravy oznámime":["we will let you know the delivery price", "Lieferpreis teilen wir mit", "a szállítás árát közöljük"], "bez montáže · cenu dopravy oznámime":["without installation · we will let you know the delivery price", "ohne Montage · Lieferpreis teilen wir mit", "szerelés nélkül · a szállítás árát közöljük"], "bez montáže · osobný odber":["without installation · pickup", "ohne Montage · Abholung", "szerelés nélkül · személyes átvétel"], "doprava na miesto realizácie – cenu overíme u externého prepravcu a oznámime vám ju":["delivery to the installation site – we will check the price with an external carrier and let you know", "Lieferung zum Ausführungsort – den Preis klären wir mit einer externen Spedition und teilen ihn Ihnen mit", "szállítás a kivitelezés helyére – az árat külső fuvarozónál ellenőrizzük, és közöljük Önnel"],
 "Zostava – viac konfigurácií v jednej ponuke":["Combined order – several configurations in one quote", "Sammelauftrag – mehrere Konfigurationen in einem Angebot", "Összevont megrendelés – több konfiguráció egy ajánlatban"], "Chcete naceniť dve či tri terasy, alebo terasu s fasádou naraz? Pridajte túto konfiguráciu do zostavy, potom nastavte ďalšiu a pridajte aj tú. Doprava a minimálna cena montáže sa rátajú raz za celú zákazku.":["Want a price for two or three terraces, or a terrace together with a facade? Add this configuration to the combined order, then set up the next one and add it too. Delivery and the minimum installation price are charged once for the whole order.", "Möchten Sie zwei oder drei Terrassen oder eine Terrasse zusammen mit einer Fassade kalkulieren? Fügen Sie diese Konfiguration zum Sammelauftrag hinzu, stellen Sie dann die nächste ein und fügen Sie auch diese hinzu. Lieferung und Mindestpreis der Montage werden für den gesamten Auftrag nur einmal berechnet.", "Két-három teraszt, vagy teraszt homlokzattal együtt szeretne árazni? Adja hozzá ezt a konfigurációt az összevont megrendeléshez, majd állítsa be a következőt, és azt is adja hozzá. A szállítást és a szerelés minimális árát az egész megrendelésre csak egyszer számoljuk."], "Pridať do zostavy":["Add to combined order", "Zum Sammelauftrag hinzufügen", "Hozzáadás az összevont megrendeléshez"], "Pridať túto konfiguráciu":["Add this configuration", "Diese Konfiguration hinzufügen", "Konfiguráció hozzáadása"], "Pridať ako novú položku":["Add as a new item", "Als neue Position hinzufügen", "Hozzáadás új tételként"], "Pridať rovnakú ešte raz":["Add the same one again", "Dieselbe noch einmal hinzufügen", "Ugyanazt még egyszer hozzáadni"], "Kopírovať odkaz na zostavu":["Copy link to the combined order", "Link zum Sammelauftrag kopieren", "Az összevont megrendelés linkjének másolása"], "Zrušiť zostavu":["Clear the combined order", "Sammelauftrag auflösen", "Összevont megrendelés törlése"], "Materiál spolu":["Materials total", "Material gesamt", "Anyag összesen"], "Montáž spolu":["Installation total", "Montage gesamt", "Szerelés összesen"], "Montáž spolu (minimum raz za zákazku)":["Installation total (minimum charged once per order)", "Montage gesamt (Mindestpreis einmal pro Auftrag)", "Szerelés összesen (a minimum megrendelésenként egyszer)"], "Doprava raz za zákazku":["Delivery once per order", "Lieferung einmal pro Auftrag", "Szállítás megrendelésenként egyszer"], "Doprava spolu":["Delivery total", "Lieferung gesamt", "Szállítás összesen"], "Zostava spolu s DPH":["Combined order total incl. VAT", "Sammelauftrag gesamt inkl. MwSt.", "Összevont megrendelés összesen ÁFA-val"], "Zostava spolu bez DPH":["Combined order total excl. VAT", "Sammelauftrag gesamt ohne MwSt.", "Összevont megrendelés összesen ÁFA nélkül"], "· na obrazovke":["· on screen", "· angezeigt", "· a képernyőn"], "· upravená, zmeny nie sú uložené":["· edited, changes not saved", "· geändert, Änderungen nicht gespeichert", "· módosítva, a változások nincsenek mentve"], "po zadaní obce":["after you enter the town", "nach Eingabe des Ortes", "a település megadása után"], "chyba v zadaní":["error in the input", "Fehler in der Eingabe", "hiba a megadott adatokban"], "počítam…":["calculating…", "wird berechnet…", "számolás…"], "Načítavam zostavu z odkazu…":["Loading the combined order from the link…", "Sammelauftrag wird aus dem Link geladen…", "Az összevont megrendelés betöltése a linkből…"], "Ďalšiu položku pridáte tak, že zmeníte rozmery alebo zvolíte iný produkt a kliknete na „Pridať“. Dopyt pošlite z ktorejkoľvek položky – rozpis celej zostavy sa priloží.":["To add another item, change the dimensions or choose another product and click “Add”. Send the inquiry from any item – the breakdown of the whole combined order is attached.", "Für eine weitere Position ändern Sie die Maße oder wählen ein anderes Produkt und klicken auf „Hinzufügen“. Senden Sie die Anfrage aus einer beliebigen Position – die Aufstellung des gesamten Sammelauftrags wird beigefügt.", "További tétel hozzáadásához módosítsa a méreteket vagy válasszon másik terméket, és kattintson a „Hozzáadás” gombra. Az ajánlatkérést bármelyik tételből elküldheti – a teljes összevont megrendelés részletezését mellékeljük."], "Zostava je otvorená z odkazu a platí pre túto kartu prehliadača. Po úpravách si skopírujte nový odkaz na zostavu.":["This combined order was opened from a link and applies to this browser tab only. After changes, copy the new link to it.", "Dieser Sammelauftrag wurde aus einem Link geöffnet und gilt nur für diesen Browser-Tab. Kopieren Sie nach Änderungen den neuen Link.", "Ezt az összevont megrendelést linkből nyitotta meg, és csak erre a böngészőlapra érvényes. Módosítás után másolja ki az új linket."], "Položka s chybou v zadaní nie je v súčte – otvorte ju a opravte.":["An item with an input error is not included in the total – open it and correct it.", "Eine Position mit Eingabefehler ist nicht in der Summe enthalten – öffnen und korrigieren Sie sie.", "A hibás adatú tétel nincs az összegben – nyissa meg és javítsa ki."], "Položka zostavy":["Item of the combined order", "Position des Sammelauftrags", "Az összevont megrendelés tétele"], "Samostatne":["Separately", "Einzeln", "Külön"], "(táto ponuka)":["(this quote)", "(dieses Angebot)", "(ez az ajánlat)"], "(minimálna cena montáže raz za zákazku)":["(minimum installation price charged once per order)", "(Mindestpreis der Montage einmal pro Auftrag)", "(a szerelés minimális ára megrendelésenként egyszer)"], "Odkaz na celú zostavu:":["Link to the whole combined order:", "Link zum gesamten Sammelauftrag:", "Link a teljes összevont megrendeléshez:"], "Položka s chybou v zadaní nie je v súčte.":["An item with an input error is not included in the total.", "Eine Position mit Eingabefehler ist nicht in der Summe enthalten.", "A hibás adatú tétel nincs az összegben."], "Dopravu počítame na základe objemu tovaru. Cenu za dopravu overíme u externého prepravcu a následne vás budeme o cene informovať.":["We calculate delivery by the volume of the goods. We will check the delivery price with an external carrier and let you know.","Die Lieferung berechnen wir nach dem Volumen der Ware. Den Preis klären wir mit einer externen Spedition und informieren Sie anschließend.","A szállítást az áru térfogata alapján számoljuk. Az árat külső fuvarozónál ellenőrizzük, és tájékoztatjuk Önt."], "Adresa doručenia (ulica, číslo, PSČ a obec)":["Delivery address (street, number, postcode and town)","Lieferadresse (Straße, Hausnummer, PLZ und Ort)","Szállítási cím (utca, házszám, irányítószám és település)"], "Zadajte adresu doručenia, cenu dopravy vám oznámime.":["Enter the delivery address, we will let you know the delivery price.","Geben Sie die Lieferadresse ein, den Lieferpreis teilen wir Ihnen mit.","Adja meg a szállítási címet, a szállítás árát közöljük."], "Zadajte adresu, na ktorú máme tovar doručiť.":["Enter the address we should deliver the goods to.","Geben Sie die Adresse ein, an die wir die Ware liefern sollen.","Adja meg a címet, ahová az árut szállítsuk."],
 "Miesto realizácie (obec alebo adresa)":["Installation site (town or address)","Ausführungsort (Ort oder Adresse)","Kivitelezés helye (település vagy cím)"],
@@ -7045,6 +7284,7 @@ var I18N_RE=[
   [/^Spolu s DPH (.+)$/, function(m){ return [tr('Spolu s DPH')+' '+m[1]]; }],
   [/^(\d+) (doska|dosky|dosiek) 5,8 m$/, function(m){ var n=+m[1]; return [[n+' board'+(n===1?'':'s')+' 5.8 m', n+' Diele'+(n===1?'':'n')+' 5,8 m', n+' deszka 5,8 m'][li()]]; }],
   [/^(\d+) (slnolam|slnolamy|slnolamov)$/, function(m){ var n=+m[1]; return [[n+' louvre'+(n===1?'':'s'), n+' Lamelle'+(n===1?'':'n'), n+' lamella'][li()]]; }],
+  [/^hrebeň (.+)$/, function(m){ return [['ridge ','First ','gerinc '][li()]+m[1]]; }],
   [/^Stena ([A-D]) – obložiť$/, function(m){ return [[ 'Wall '+m[1]+' – clad','Wand '+m[1]+' – verkleiden',m[1]+' fal – burkolás'][li()]]; }],
   [/^(Horná|Dolná|Pravá|Ľavá) strana · (.+)$/, function(m){ var s={Horná:['Top','Obere','Felső'],Dolná:['Bottom','Untere','Alsó'],Pravá:['Right','Rechte','Jobb'],Ľavá:['Left','Linke','Bal']}[m[1]]; return [s[li()]+' '+['side','Seite','oldal'][li()]+' · '+m[2]]; }],
   [/^(\d+) rokov záruka$/, function(m){ return [[m[1]+'-year warranty', m[1]+' Jahre Garantie', m[1]+' év garancia'][li()]]; }]
@@ -8082,7 +8322,9 @@ function cfgCleanFacade(f){
     Object.keys(bw.b).forEach(function(sd){ b[sd]=cfgOne(isObj(w.b)?w.b[sd]:null,['none','flat','corner'],bw.b[sd]); });
     walls[k]={l:cfgNum(w.l,bw.l,0,10000), h:cfgNum(w.h,bw.h,0,10000), b:b,
       o:(Array.isArray(w.o)?w.o:[]).filter(isObj).slice(0,CFG_MAX_OPENINGS).map(function(o){
-        return {x:cfgNum(o.x,0,0,10000), y:cfgNum(o.y,0,0,10000), w:cfgNum(o.w,0,0,10000), h:cfgNum(o.h,0,0,10000), kind:cfgOne(o.kind,['window','door','opening'],'window')}; })}; });
+        return {x:cfgNum(o.x,0,0,10000), y:cfgNum(o.y,0,0,10000), w:cfgNum(o.w,0,0,10000), h:cfgNum(o.h,0,0,10000), kind:cfgOne(o.kind,['window','door','opening'],'window')}; })};
+    /* šikmý vrch / štít (v145): len keď je zadaný – obdĺžniková stena kľúče t a h2 nemá */
+    if(w.t==='s'||w.t==='g'){ walls[k].t=w.t; walls[k].h2=cfgNum(w.h2,walls[k].h,0,10000); } });
   return {arr:cfgOne(f.arr,cfgIds(FA_ARR),B.arr), align:cfgOne(f.align,['top','center','bottom'],B.align), walls:walls,
     dir:cfgOne(f.dir,['vertical','horizontal'],B.dir), method:cfgOne(f.method,['classic','inbetween-full-height','inbetween-minimal'],B.method),
     mat:mat, color:cfgOne(f.color,cols,cols.indexOf(B.color)>=0?B.color:cols[0]), ctype:cfgOne(f.ctype,['aluminium','custom'],B.ctype),
@@ -8149,7 +8391,9 @@ function decodeConfig(text){
   for(var n=parts.length;n>=1&&!o;n--){ try{ var cand=JSON.parse(b64urlDecode(parts.slice(0,n).join(''))); if(cand&&(cand.v===1||cand.v===2)) o=cand; }catch(e){} }
   if(!o) return null;
   try{
-    if(o.v===2){ var B=JSON.parse(JSON.stringify(CFG_BASE)); o={v:1, s:cfgMerge(B.s,o.s), f:cfgMerge(B.f,o.f), l:cfgMerge(B.l,o.l), fe:cfgMerge(B.fe,o.fe), i:cfgMerge(B.i,o.i)}; }
+    if(o.v===2){ var B=JSON.parse(JSON.stringify(CFG_BASE)), of=o.f; o={v:1, s:cfgMerge(B.s,o.s), f:cfgMerge(B.f,o.f), l:cfgMerge(B.l,o.l), fe:cfgMerge(B.fe,o.fe), i:cfgMerge(B.i,o.i)};
+      /* tvar vrchu steny fasády (t, h2 – v145) základňa nepozná, cfgMerge ho preto neprenesie; hodnoty skontroluje cfgCleanFacade */
+      if(isObj(of)&&isObj(of.walls)) Object.keys(o.f.walls).forEach(function(k){ var x=of.walls[k]; if(isObj(x)&&(x.t==='s'||x.t==='g')){ o.f.walls[k].t=x.t; o.f.walls[k].h2=x.h2; } }); }
     return cfgClean(o);
   }catch(e){ return null; }
 }
@@ -8386,7 +8630,7 @@ function configHead(r){
   var t='WoodPlast – konfigurácia '+(state.product==='facade'?'fasády':(state.product==='louvers'?'slnolamov':(state.product==='fence'?'plota':(state.product==='interior'?'interiéru':'terasy'))))+'\n';
   try{
     if(state.product==='facade'){ t+=(FA_ARR.filter(function(a){return a.id===fa.arr;})[0]||{}).label+', obklad '+FA_MAT[fa.mat].label+' '+FA_COL[fa.color][0]+'\n';
-      faWallKeys().forEach(function(k){ var w=fa.walls[k]; t+='Stena '+k.toUpperCase()+': '+w.l+' × '+w.h+' cm'+(w.o.length?', otvory: '+w.o.map(function(o){return o.w+'×'+o.h+' cm (zľava '+o.x+', od zeme '+o.y+')';}).join('; '):'')+'\n'; }); }
+      faWallKeys().forEach(function(k){ var w=fa.walls[k]; t+='Stena '+k.toUpperCase()+': '+w.l+' × '+w.h+' cm'+faShapeTxt(w)+(w.o.length?', otvory: '+w.o.map(function(o){return o.w+'×'+o.h+' cm (zľava '+o.x+', od zeme '+o.y+')';}).join('; '):'')+'\n'; }); }
     else if(state.product==='louvers'){ if(r) t+=lnConfigText(r); else { var RC=lnRail(); t+='Otvor '+ln.w+' × '+ln.h+' cm, uloženie '+lnMount().short+'\nDekor '+lnDecor().name+', hliníkový hranol '+RC.name+' '+RC.ral+'\n'; } }
     else if(state.product==='fence'){ t+=r?feConfigText(r):feConfigRaw(); }
     else if(state.product==='interior'){ t+=inConfigText(r); }
@@ -9760,6 +10004,7 @@ function initThree(){
   try{ renderer=new THREE.WebGLRenderer({canvas:canvas, antialias:true}); }catch(e){ $('err3d').style.display='flex'; return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled=true; /* obklad steny so šikmým vrchom sa orezáva rovinou pozdĺž okraja (buildFacade3D) */
   renderer.outputEncoding=THREE.sRGBEncoding;
   var scene=new THREE.Scene();
   /* obloha pre všetky produkty (aj v obrázku k ponuke a dopytu) – plátno je nepriehľadné, bez nej by bolo všetko mimo terénu čierne */
@@ -9932,7 +10177,7 @@ function selFrame(s){ s=s||SEL; return s.type==='fa'?(three.faW&&three.faW[s.wal
 function selShown(s){ s=s||SEL; var R=selRect(s); if(!R||selOnWall(s)) return R;
   var k=cutsClipped().filter(function(c){ return c.i===s.idx; })[0]; return k||R; }
 function selClipped(R, V){ return !!(R&&V&&R!==V&&(Math.abs(V.x-R.x)>1e-9||Math.abs(V.y-R.y)>1e-9||Math.abs(V.w-R.w)>1e-9||Math.abs(V.h-R.h)>1e-9)); }
-function selLimits(s){ s=s||SEL; if(s.type==='fa'){ var w=fa.walls[s.wall]; return {W:w.l, H:w.h}; } if(s.type==='in') return {W:inWallLen(s.wall), H:iw.h}; var ex=extent(); return {W:ex[0], H:ex[1]}; }
+function selLimits(s){ s=s||SEL; if(s.type==='fa'){ var w=fa.walls[s.wall]; return {W:w.l, H:faHmax(w)}; } if(s.type==='in') return {W:inWallLen(s.wall), H:iw.h}; var ex=extent(); return {W:ex[0], H:ex[1]}; }
 function selWorld(u,v,off){ /* u,v v cm v rovine prvku */
   if(selOnWall()){ var w=selFrame(); if(!w) return null; return new THREE.Vector3(w.sx+w.dx*u/100+w.nx*off, w.base+v/100, w.sz+w.dz*u/100+w.nz*off); }
   return new THREE.Vector3(u/100, (three.deckTop||0)+off, v/100);
@@ -10535,7 +10780,18 @@ function buildFacade3D(r){
       place(new THREE.Mesh(new THREE.BoxGeometry(q[2],q[3],th),errMat), q[0], w.base+q[1], off).userData.errFrame=1; }); }
     if(!(wall.l>=FA_WALL_MIN&&wall.l<=FA_WALL_LMAX&&wall.h>=FA_WALL_MIN&&wall.h<=FA_WALL_HMAX)){ frame(0,w.len,0,Hm,0.02,0.05); return; }
     stepMark('Stena',0);
-    var core=place(new THREE.Mesh(new THREE.BoxGeometry(w.len,w.h,0.3),wallMat), w.len/2, w.base+w.h/2, -0.15); core.castShadow=true; core.receiveShadow=true;
+    /* šikmý vrch / štít: stena ako mnohouholník, obklad orezaný rovinami pozdĺž šikmého okraja (doska v pláne siaha po najvyššie miesto svojho pásu) */
+    var slW=faSl(wall), bMat=boardMat, capMat=null, cplanes=null, aluW=alu, core;
+    if(slW){
+      var shp=new THREE.Shape(); faPoly(wall).forEach(function(q,i){ if(i) shp.lineTo(q[0]/100,q[1]/100); else shp.moveTo(q[0]/100,q[1]/100); });
+      core=place(new THREE.Mesh(new THREE.ExtrudeGeometry(shp,{depth:0.3, bevelEnabled:false}),wallMat), 0, w.base, -0.3);
+      cplanes=faSlopes(wall).map(function(sg){ var u0=sg[0]/100, v0=w.base+sg[1]/100, u1=sg[2]/100, v1=w.base+sg[3]/100;
+        var p0=new THREE.Vector3(w.sx+w.dx*u0, v0, w.sz+w.dz*u0), dv=new THREE.Vector3(w.dx*(u1-u0), v1-v0, w.dz*(u1-u0)), nv=new THREE.Vector3(w.nx,0,w.nz);
+        var N=new THREE.Vector3().crossVectors(dv,nv).normalize(), inner=new THREE.Vector3(w.sx+w.dx*w.len/2, w.base, w.sz+w.dz*w.len/2).sub(p0);
+        if(N.dot(inner)<0) N.negate(); return new THREE.Plane().setFromNormalAndCoplanarPoint(N,p0); });
+      bMat=boardMat.clone(); bMat.clippingPlanes=cplanes; bMat.clipShadows=true; aluW=alu.clone(); aluW.clippingPlanes=cplanes; aluW.clipShadows=true;
+    } else core=place(new THREE.Mesh(new THREE.BoxGeometry(w.len,w.h,0.3),wallMat), w.len/2, w.base+w.h/2, -0.15);
+    core.castShadow=true; core.receiveShadow=true;
     wall.o.forEach(function(o,i){ var m=place(new THREE.Mesh(new THREE.BoxGeometry(o.w/100,o.h/100,0.06), o.kind==='door'?doorMat:glass), (o.x+o.w/2)/100, w.base+(o.y+o.h/2)/100, 0.06);
       m.userData={sel:{type:'fa',wall:k,idx:i}, base:{w:o.w,h:o.h}, off:0.06}; three.pickables.push(m);
       /* číslo otvoru ako v paneli a v hláškach („Okno 1“); za domom ho zakryje stena (depthTest) */
@@ -10544,13 +10800,17 @@ function buildFacade3D(r){
     if(errF&&errF.wall===k&&errF.oi==null) frame(0,w.len,0,Hm,0.12,0.04);
     /* chyba zadania – plán nie je: zjednodušený obklad bez plánovača (dosky v smere kladenia na šírku dosky, prerušené otvormi), aby fasáda
        pri písaní či chybnom otvore nezmizla; lišty a hranoly kreslí len plán */
-    if(!pl){ if(!three.sub) faSimpleClad(w, wall, Hm, place, boardMat, pd); return; }
+    if(!pl){ if(!three.sub) faSimpleClad(w, wall, Hm, place, bMat, pd); return; }
     stepMark('Hranoly',1);
     pl.poles.poleLines.forEach(function(L){ (L.runs||[]).forEach(function(run){ (run.pieces||[]).forEach(function(pc){
+      /* šikmý hranol pozdĺž okraja (faSlopeCut): kus ako otočený hranol */
+      if(L.slope){ var S=L.slope, nn=run.pieces.length||1, q0=pc.pieceIndex/nn, q1=(pc.pieceIndex+1)/nn, ax0=S.x0+(S.x1-S.x0)*q0, ay0=S.y0+(S.y1-S.y0)*q0, ax1=S.x0+(S.x1-S.x0)*q1, ay1=S.y0+(S.y1-S.y0)*q1;
+        var sln=Math.sqrt((ax1-ax0)*(ax1-ax0)+(ay1-ay0)*(ay1-ay0))*mm; if(sln<=0.002) return;
+        var sm=place(new THREE.Mesh(new THREE.BoxGeometry(sln,0.03,pd),alu), (ax0+ax1)/2*mm, w.base+Hm-(ay0+ay1)/2*mm, pd/2); sm.rotation.order='YXZ'; sm.rotation.z=Math.atan2(-(ay1-ay0),ax1-ax0); sm.castShadow=true; return; }
       var len=(pc.placed.b-pc.placed.a)*mm; if(len<=0.002) return;
       var perp=((L.perpPosPhysical!=null?L.perpPosPhysical:L.perpPos)+(pc.perpOffsetMm||0))*mm, mid=(pc.placed.a+pc.placed.b)/2*mm, m;
-      if(L.axis==='x') m=place(new THREE.Mesh(new THREE.BoxGeometry(len,0.03,pd),alu), mid, w.base+Hm-perp, pd/2);
-      else m=place(new THREE.Mesh(new THREE.BoxGeometry(0.03,len,pd),alu), perp, w.base+Hm-mid, pd/2);
+      if(L.axis==='x') m=place(new THREE.Mesh(new THREE.BoxGeometry(len,0.03,pd),aluW), mid, w.base+Hm-perp, pd/2);
+      else m=place(new THREE.Mesh(new THREE.BoxGeometry(0.03,len,pd),aluW), perp, w.base+Hm-mid, pd/2);
       m.castShadow=true;
     }); }); });
     if(three.sub) return;
@@ -10559,11 +10819,13 @@ function buildFacade3D(r){
     (function(){
       var PRx=LAMEL_PROFILE[fa.mat], faceT=PRx?(PRx.base+PRx.rib):bt, lT=0.011, lW=0.072, cw=0.05, L=w.len, lm=new THREE.MeshStandardMaterial({color:new THREE.Color(C[1]).convertSRGBToLinear().multiplyScalar(0.75), roughness:0.8});
       function strip(u0,u1,v0,v1,off,thick){ if(u1-u0<=0.001||v1-v0<=0.001) return; var m=place(new THREE.Mesh(new THREE.BoxGeometry(u1-u0,v1-v0,thick),lm),(u0+u1)/2, w.base+(v0+v1)/2, off+thick/2); m.castShadow=true; }
-      var B=wall.b||{};
-      if(B.a==='flat') strip(0,L,Hm-lW,Hm,pd+faceT,lT); else if(B.a==='corner'){ strip(0,L,Hm-cw,Hm,pd+faceT,lT); strip(0,L,Hm,Hm+lT,pd+faceT-cw,cw+lT); }
+      var B=wall.b||{}, SL=faSideLens(wall), HR=slW?SL.b:Hm, HL=slW?SL.d:Hm;   /* výška pravého a ľavého okraja (pri šikmom vrchu sa líšia) */
+      if(slW){ if(B.a==='flat'||B.a==='corner') faSlopes(wall).forEach(function(sg){ var u0=sg[0]/100, v0=sg[1]/100, u1=sg[2]/100, v1=sg[3]/100, sw=B.a==='flat'?lW:cw, ln=Math.sqrt((u1-u0)*(u1-u0)+(v1-v0)*(v1-v0)); if(ln<=0.001) return;
+          var tm=place(new THREE.Mesh(new THREE.BoxGeometry(ln,sw,lT),lm), (u0+u1)/2, w.base+(v0+v1)/2-sw/2, pd+faceT+lT/2); tm.rotation.order='YXZ'; tm.rotation.z=Math.atan2(v1-v0,u1-u0); tm.castShadow=true; }); }
+      else if(B.a==='flat') strip(0,L,Hm-lW,Hm,pd+faceT,lT); else if(B.a==='corner'){ strip(0,L,Hm-cw,Hm,pd+faceT,lT); strip(0,L,Hm,Hm+lT,pd+faceT-cw,cw+lT); }
       if(B.c==='flat') strip(0,L,0,lW,pd+faceT,lT); else if(B.c==='corner'){ strip(0,L,0,cw,pd+faceT,lT); }
-      if(B.b==='flat') strip(L-lW,L,0,Hm,pd+faceT,lT); else if(B.b==='corner'){ strip(L-cw,L,0,Hm,pd+faceT,lT); strip(L,L+lT,0,Hm,pd+faceT-cw,cw+lT); }
-      if(B.d==='flat') strip(0,lW,0,Hm,pd+faceT,lT); else if(B.d==='corner'){ strip(0,cw,0,Hm,pd+faceT,lT); strip(-lT,0,0,Hm,pd+faceT-cw,cw+lT); }
+      if(B.b==='flat') strip(L-lW,L,0,HR,pd+faceT,lT); else if(B.b==='corner'){ strip(L-cw,L,0,HR,pd+faceT,lT); strip(L,L+lT,0,HR,pd+faceT-cw,cw+lT); }
+      if(B.d==='flat') strip(0,lW,0,HL,pd+faceT,lT); else if(B.d==='corner'){ strip(0,cw,0,HL,pd+faceT,lT); strip(-lT,0,0,HL,pd+faceT-cw,cw+lT); }
       wall.o.forEach(function(o){ var x0=o.x/100, x1=(o.x+o.w)/100, y0=o.y/100, y1=(o.y+o.h)/100;
         strip(x0-lW,x1+lW,y1,y1+lW,pd+faceT,lT); strip(x0-lW,x0,y0,y1,pd+faceT,lT); strip(x1,x1+lW,y0,y1,pd+faceT,lT); });
     })();
@@ -10582,20 +10844,21 @@ function buildFacade3D(r){
       }
       if(PR&&lamKey){
         /* fotka lamely už obsahuje rebrá aj tiene: celý profil ako jeden kus s fotkou na povrchu */
-        piece(wd, PR.base+PR.rib, 0, boardMat);
+        piece(wd, PR.base+PR.rib, 0, bMat);
       } else if(PR){
-        piece(wd, PR.base, 0, boardMat);
+        piece(wd, PR.base, 0, bMat);
         var start=-wd/2+PR.ribW/2;
         for(var r=0;r<PR.n;r++){ var off=start+r*PR.pitch; if(off+PR.ribW/2>wd/2+1e-6) break;
-          var rm=piece(PR.ribW, PR.rib, off, boardMat, r*0.13); rm.position.add(new THREE.Vector3(w.nx*PR.base, 0, w.nz*PR.base)); }
+          var rm=piece(PR.ribW, PR.rib, off, bMat, r*0.13); rm.position.add(new THREE.Vector3(w.nx*PR.base, 0, w.nz*PR.base)); }
       } else {
-        var cm=boardCapMaterial(); piece(wd, bt, 0, [cm,cm,boardMat,boardMat,boardMat,boardMat]);
+        var cm=boardCapMaterial(); if(cplanes){ if(!capMat){ capMat=cm.clone(); capMat.clippingPlanes=cplanes; capMat.clipShadows=true; } cm=capMat; }
+        piece(wd, bt, 0, [cm,cm,bMat,bMat,bMat,bMat]);
       }
     }); }); });
   });  /* štítky stien „A · 3 × 3 m“ nad stenou (ako záložky v paneli), pred stenou, aby ich pri 4 stenách nezakryl dom */
   stepMark('Štítky',7);
   var hL=labHr(Math.max(4, three.fitR||12)), LBL=[]; three.faLab={};
-  Object.keys(W).forEach(function(k){ var w=W[k], wl=fa.walls[k], t=k.toUpperCase()+' · '+fmt(wl.l/100,2)+' × '+fmt(wl.h/100,2)+' m', sp=tagSprite(t, hL); G.add(sp); three.faLab[k]=sp;
+  Object.keys(W).forEach(function(k){ var w=W[k], wl=fa.walls[k], t=tr(k.toUpperCase()+' · '+faDimTxt(wl)), sp=tagSprite(t, hL); G.add(sp); three.faLab[k]=sp;
     LBL.push({s:sp, len:w.len*100, h0:hL, c:[0.5,0.3,0.7].map(function(q){ return [w.sx+w.dx*w.len*q+w.nx*0.35, w.base+w.h+0.15+hL*0.6, w.sz+w.dz*w.len*q+w.nz*0.35]; })}); });
   labelSpots(LBL); three.labels=LBL; faLabHi();
   fitShadow(modelBox(), [-6,14,10]);
