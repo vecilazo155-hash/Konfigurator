@@ -219,6 +219,13 @@ ak sa konfigurátor zobrazuje až po súhlase. V ukážke na claude.ai sa GA nen
 Vzdialenosti zo Zvolena sú podľa okresov v `var MAP_OKRES` (súradnice) a `kmOkres` (km po ceste). Nová obec = pridať okres alebo opraviť
 vzdialenosť. Sadzby za km sú v pravidlách (`doprava50`, `doprava100`, `dopravaViac`).
 
+**Vlastná montáž („Urobím si sám“, od v142, 5. 12. 2026):** v kroku Doprava sú len dve voľby – „Doprava na miesto realizácie“ a „Osobný odber“
+(vo Zvolene). Pri doprave zákazník píše rovno **adresu doručenia** (ulica, číslo, PSČ a obec – pole v kroku Doprava aj vo formulári dopytu),
+sadzba za km sa neukazuje a v cene doprava nie je; pod poľom je poznámka „Dopravu počítame na základe objemu tovaru. Cenu za dopravu overíme
+u externého prepravcu a následne vás budeme o cene informovať.“ (text v `function renderDelivery`, preklady v `I18N`). V texte dopytu a v ponuke
+je riadok „Adresa doručenia: …“, pri osobnom odbere „Doprava: osobný odber vo Zvolene“ (`function configHead`). Pri montáži od WoodPlast ostáva
+„Miesto realizácie“ a doprava podľa km.
+
 ---
 
 ## 8. Poradca, PWA, jazyky, embed
@@ -238,6 +245,7 @@ vzdialenosť. Sadzby za km sú v pravidlách (`doprava50`, `doprava100`, `doprav
 | `?embed=1` | bez hornej lišty (pre iframe) |
 | `?lang=en` / `de` / `hu` | jazyk rozhrania |
 | `#k=WP2…` | otvorí uloženú konfiguráciu (odkaz na zdieľanie, QR) |
+| `#z=WP2….WP2….WP2…` | otvorí **zostavu** – viac konfigurácií v jednej zákazke, kódy oddelené bodkou (kap. 12) |
 | `#terasa`, `#fasada`, `#plot`, `#slnolamy`, `#interier` | priamo otvorí produkt |
 | `?p=terrace&mat=wpc&decor=dub` (alebo `#p=…`) | otvorí produkt s materiálom a dekorom predvoleným – odkazy z produktových stránok a reklám (`p`: terrace / facade / fence / louvers / interior, aj slovensky terasa / fasada / plot / slnolamy / interier; pre terasu aj `shape=rect|L|U|T`, `a=400`, `b=300`) |
 | `?widget=1&p=…&decor=…` | **widget pre produktové stránky**: iba 3D model s pomalým obletom, prepínač dekorov a tlačidlo „Nakonfigurovať“ (vkladá sa cez iframe, kap. 11) |
@@ -264,7 +272,37 @@ Odporúčaný rozmer iframe: pomer 16 : 9, min. výška 320 px; na mobile sa pri
 
 ---
 
+## 12. Zostava – viac konfigurácií v jednej zákazke (od v141, 5. 12. 2026)
+
+Zákazník chce naceniť dve či tri terasy, alebo terasu s fasádou, plotom či slnolamami naraz. V kroku „Zhrnutie a dopyt“ je pod cenou okno
+**Zostava**: „Pridať do zostavy“ uloží konfiguráciu na obrazovke ako položku, zákazník potom zmení rozmery alebo zvolí iný produkt a pridá ďalšiu
+(najviac 8). Každá položka má vlastný tvar, rozmery, materiál, dekor, výšku aj podklad a dá sa otvoriť, upraviť („Uložiť zmeny položky N“) alebo odstrániť.
+
+**Ako sa ráta zákazka spolu** (`function zTotals`):
+- materiál sa sčíta,
+- montáž: súčet montáží položiek, **minimálna cena montáže (`montazMin`) platí raz** za celú zostavu,
+- doprava **raz**: 2 × km zo Zvolena × sadzba podľa **spoločnej plochy** všetkých položiek s montážou (do 50 m² `doprava50`, do 100 m² `doprava100`,
+  nad 100 m² `dopravaViac`); slnolamy podľa počtu ciest (`lnTrip` kusov na jednu cestu), cesty navyše za `doprava50`,
+- položky s rôznym miestom realizácie: doprava sa nespája (súčet dopráv položiek),
+- čo nie je v cene položiek (vlastná montáž – doprava cez prepravcu, brány po dohode…), je pod súčtom ako „Nie je v cene“.
+
+**Kde sa zostava ukáže:** v okne Zostava, a keď je konfigurácia na obrazovke jej položkou, aj v cenovej ponuke a PDF (oddiel „Celá zákazka“ pod
+rozpisom položky), v e-maile zákazníkovi, v skopírovanom rozpise a v dopyte – text „ZOSTAVA – …“ so sumou a odkazom je v správe pre obchodníka,
+v dopyte je aj pole `zostava` (`count`, `total`, `link`, `items`).
+
+**Odkaz na zostavu** `…/#z=KÓD.KÓD.KÓD` („Kopírovať odkaz na zostavu“; kódy sú bežné kódy konfigurácie WP2). Zostava poskladaná v konfigurátore sa
+ukladá v prehliadači zákazníka. Zostava otvorená z odkazu platí len pre kartu prehliadača, v ktorej sa otvorila – neprepíše uloženú zostavu a neukáže
+sa pri inej konfigurácii otvorenej v ďalšej karte (obchodník tak môže mať otvorené ponuky viacerých zákazníkov naraz). Odkaz sa dá vložiť aj do
+„Mám kód alebo odkaz na konfiguráciu“. Odkazy na zostavu pripravuje aj agent na dopyty v Make (viac položiek v jednom dopyte).
+
+Kód: blok `/* ---------- Zostava …` (`zCapture`, `zTotals`, `zRender`, `zOfferHtml`, `zLoadLink`), preklady hlavných textov v `I18N` a `I18N_RE`.
+
+---
+
 ## 10. Časté otázky správcu
+- **Číslo verzie** je v hlavičke súboru: `<meta name="wp3d-version" content="143">` – pri každej novej verzii ho zvýšte (posiela sa v kópii dopytu,
+  podľa neho viete, z ktorej verzie dopyt prišiel).
+- **Fasáda – dĺžka steny** je najviac 70 m (`FA_WALL_LMAX=7000`, od v140 – 200 m² pri výške 2,9 m na jednej stene), výška najviac 10 m (`FA_WALL_HMAX`).
 - **Po úprave je biela stránka** → preklep v JavaScripte; otvorte konzolu prehliadača (F12 → Console), ukáže riadok s chybou. Vráťte zálohu.
 - **Cena na webe sa nezmenila** → prehliadač má starú verziu v pamäti; obnovte s Ctrl+F5, pri PWA zmeňte `CACHE` v `sw.js`.
 - **Dopyt neprišiel** → skontrolujte doménu (Make len na woodplast.sk) a scenár v Make (webhook aktívny; webhook odpovie „Accepted“ aj vtedy,
