@@ -60,6 +60,7 @@ zmeňte číslo `v:`.
 | `montazBeton`, `montazStrk`, `montazDlazba`, `montazPasy` | montáž terasy podľa podkladu (€/m²) | 23 / 25 / 23 / 23 |
 | `montazCustom`, `montazCustomStrk` | montáž na vlastnú konštrukciu (€/m²) | 21 / 23 |
 | `montazSchod` | montáž schodu (€/m² stupňov) | 35 |
+| `faMontBoard`, `faMontLamel`, `faMontLamelIns`, `faMontCustom` | montáž fasády (€/m²): terasové dosky WPC / Renolit / Natura, lamely, lamely so zateplením, lamely na vlastnej konštrukcii (od v144, 5. 12. 2026; predtým 50 / 32 / 37 / 25 ako pôvodný web) | 53 / 33 / 38 / 25 |
 | `montazMin` | minimálna cena montáže (€) | 250 |
 | `dph` | DPH na materiál (%) – montáž a doprava sú bez DPH | 23 |
 | `listaPrice`, `listaWidePrice`, `listaScrewPrice` | lišta 2,9 m, široká lišta 5,8 m, skrutka k lište | 16 / 55 / 0,33 |
@@ -300,7 +301,7 @@ Kód: blok `/* ---------- Zostava …` (`zCapture`, `zTotals`, `zRender`, `zOffe
 ---
 
 ## 10. Časté otázky správcu
-- **Číslo verzie** je v hlavičke súboru: `<meta name="wp3d-version" content="143">` – pri každej novej verzii ho zvýšte (posiela sa v kópii dopytu,
+- **Číslo verzie** je v hlavičke súboru: `<meta name="wp3d-version" content="144">` – pri každej novej verzii ho zvýšte (posiela sa v kópii dopytu,
   podľa neho viete, z ktorej verzie dopyt prišiel).
 - **Fasáda – dĺžka steny** je najviac 70 m (`FA_WALL_LMAX=7000`, od v140 – 200 m² pri výške 2,9 m na jednej stene), výška najviac 10 m (`FA_WALL_HMAX`).
 - **Po úprave je biela stránka** → preklep v JavaScripte; otvorte konzolu prehliadača (F12 → Console), ukáže riadok s chybou. Vráťte zálohu.

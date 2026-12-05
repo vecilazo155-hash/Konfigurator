@@ -2,7 +2,7 @@
 <html lang="sk" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="wp3d-version" content="143">
+<meta name="wp3d-version" content="144">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WoodPlast – 3D konfigurátor terasy, fasády, plota, slnolamov a interiéru</title>
 <!-- ======================================================================================================
@@ -1748,6 +1748,10 @@ var RULE_DEFS = [
   {k:'montazPasy', label:'Montáž – betónové pásy (€/m²)', v:23, p:'terrace'},
   {k:'montazSchod', label:'Montáž – schod pri terase (€/m² stupňov)', v:35, p:'terrace'},
   {k:'montHodTer', label:'Odhad montáže – hodiny práce na m² terasy', v:1.0, p:'terrace'},
+  {k:'faMontBoard', label:'Montáž fasády – terasové dosky WPC, Renolit, Natura (€/m²)', v:53, p:'facade'},
+  {k:'faMontLamel', label:'Montáž fasády – lamely Solo a ProDuo (€/m²)', v:33, p:'facade'},
+  {k:'faMontLamelIns', label:'Montáž fasády – lamely so zateplením (€/m²)', v:38, p:'facade'},
+  {k:'faMontCustom', label:'Montáž fasády – lamely na vlastnej konštrukcii (€/m²)', v:25, p:'facade'},
   {k:'montHodFas', label:'Odhad montáže – hodiny práce na m² fasády', v:1.3, p:'facade'},
   {k:'montHodPlot', label:'Odhad montáže – hodiny práce na bežný meter plota', v:1.6, p:'fence'},
   {k:'montHodSln', label:'Odhad montáže – hodiny práce na 1 slnolam', v:0.5, p:'louvers'},
@@ -2626,9 +2630,10 @@ function calcFacadeFrom(R, choice){
   var ns=acc.supportsTotal, nsR=rz(ns);
   if(!custom && self && ns>0) lines.push({t:'Hmoždinka '+fa.ins+' cm', s:nsR+' ks × '+eur(2.8)+rzNote(ns,nsR), v:itemPrice(nsR,2.8)});
   if(!self){
-    /* ako web (MONTAGE-FACADE): dosky WPC 50 €/m² (aj pri vlastnej konštrukcii; Renolit a Natura ako WPC), lamely 32 €/m², so zateplením 37 €/m²,
-       lamely na vlastnej konštrukcii 25 €/m²; text minima len keď minimum naozaj platí (porovnanie so zaokrúhlenou sumou) */
-    var mr=(fa.mat==='wpc'||perPiece)?50:(custom?25:(fa.ins>0?37:32)), mb=itemPrice(net,mr), mv=Math.max(mb, rules.montazMin);
+    /* cenník WoodPlast od 5. 12. 2026 (v144, pravidlá faMont…): terasové dosky na fasáde – WPC, Renolit, Natura – 53 €/m² (aj pri vlastnej konštrukcii),
+       lamely 33 €/m², so zateplením 38 €/m², lamely na vlastnej konštrukcii 25 €/m². Do v143 sadzby pôvodného webu (50 / 32 / 37) – nevracať.
+       Text minima len keď minimum naozaj platí (porovnanie so zaokrúhlenou sumou) */
+    var mr=(fa.mat==='wpc'||perPiece)?rules.faMontBoard:(custom?rules.faMontCustom:(fa.ins>0?rules.faMontLamelIns:rules.faMontLamel)), mb=itemPrice(net,mr), mv=Math.max(mb, rules.montazMin);
     lines.push({t:'Montáž fasády', s:fmt(net,2)+' m² × '+eur(mr)+(mv>mb?' · minimum '+eur(rules.montazMin):''), v:mv, b:mb});
   }
   /* sadzba dopravy ako na webe podľa plochy stien vrátane okien a dverí (hrubej), montáž podľa čistej plochy */
@@ -4787,7 +4792,7 @@ function renderFacadePanel(){
   h+=stepHead(4)+'<div class="sec" data-step="4"><h3>Konštrukcia</h3>'+seg('fctype',[['aluminium','Hliníková od WoodPlast'],['custom','Mám svoju konštrukciu']],fa.ctype)
     +'<h3>Je na stene zateplenie?</h3>'+seg('fins',[['0','Nie'],['1','Áno']],fa.ins>0?'1':'0')
     +(fa.ins>0?'<div class="fields"><label class="f">Hrúbka zateplenia (cm)<input type="number" min="1" max="25" step="1" id="faIns" value="'+esc(fa.ins)+'"></label></div>':'')
-    +'<p class="note">Izoláciu nedodávame. Zateplenie ovplyvní uchytenie konštrukcie (dlhšie hmoždinky) a pri lamelách na hliníkovej konštrukcii aj cenu montáže – '+eur(37)+' za m² namiesto '+eur(32)+'.</p>'
+    +'<p class="note">Izoláciu nedodávame. Zateplenie ovplyvní uchytenie konštrukcie (dlhšie hmoždinky) a pri lamelách na hliníkovej konštrukcii aj cenu montáže – '+eur(rules.faMontLamelIns)+' za m² namiesto '+eur(rules.faMontLamel)+'.</p>'
     +'<details class="more" data-more="fasec"'+moreOpen('fasec')+'><summary><span>Rez skladby</span><small class="morev">od steny '+fmt((fa.ins*10+20+(/^lamel/.test(fa.mat)?(fa.mat==='lamel-solo'?26:23):(FA_MAT[fa.mat].perPiece?25:22.5)))/10,1)+' cm</small></summary><div class="morein secbox" id="faSectionBox"></div></details></div>';
   h+='<div class="sec" data-step="4"><h3>Lišty</h3><p class="note">Lišta ukončí hranu obkladu. Okolo okien a dverí sa plochá lišta počíta vždy.</p>'
     +faLisRow('top',M)+faLisRow('bottom',M)+faLisRow('free',M)+faLisRow('corner',M);
