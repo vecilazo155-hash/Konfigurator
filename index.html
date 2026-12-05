@@ -2,7 +2,7 @@
 <html lang="sk" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="wp3d-version" content="138">
+<meta name="wp3d-version" content="139">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WoodPlast – 3D konfigurátor terasy, fasády, plota, slnolamov a interiéru</title>
 <!-- ======================================================================================================
@@ -328,6 +328,16 @@ details.more>.morein{padding:12px 14px 14px;display:flex;flex-direction:column;g
 .psteps .psb ul{margin:0;padding-left:18px;font-size:13.5px;color:var(--muted);line-height:1.45;display:flex;flex-direction:column;gap:3px}
 #planStepsNote{max-width:760px}
 .drawbox svg{display:block;width:100%;height:auto;min-width:520px}
+/* rezný plán: riadok = doska (hranol) alebo viac rovnakých – počet, rezy slovom a pás v mierke (kusy a šrafovaný zvyšok) */
+.cutlist{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:hidden}
+.cutlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:baseline;padding:10px 14px;border-bottom:1px solid var(--line)}
+.cutlist li:last-child{border-bottom:0}
+.cutlist .qty{font-family:'Manrope',sans-serif;font-weight:800;font-size:18px;min-width:44px}
+.cutlist .nm b{font-weight:700}.cutlist .nm small{display:block;color:var(--muted)}
+.cutbar{grid-column:1/-1;display:flex;height:22px;border:1px solid #C9C2B8;border-radius:5px;overflow:hidden;background:#fff}
+.cutbar i{flex:none;box-sizing:border-box;font-style:normal;font-size:11px;font-weight:700;line-height:20px;text-align:center;white-space:nowrap;overflow:hidden;border-right:2px solid #fff}
+.cutbar i.d{background:#F7D3DB;color:#9E3A50}.cutbar i.h{background:#CDE9CF;color:#1E5A26}
+.cutbar i.r{flex:1 1 0;border-right:0;background:repeating-linear-gradient(135deg,#E9E5DF,#E9E5DF 4px,#fff 4px,#fff 8px)}
 /* náhľad dekoru na vlastnej fotke (24. 10. 2026): ovládanie v rade, fotka na celú šírku, body sa klepú na plátno */
 .photoctl{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
 .photoctl label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
@@ -350,8 +360,6 @@ details.more>.morein{padding:12px 14px 14px;display:flex;flex-direction:column;g
 .smenu .smh{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:8px 12px 2px}
 /* rez skladby, využitie dosiek, mapa dopravy, vzorkovník, obrázok HD */
 .secbox svg{display:block;max-width:480px;height:auto;color:var(--ink)}
-.usebox{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:10px 12px;margin-bottom:10px;max-width:760px}
-.usehd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:13px;margin-bottom:6px}.usehd span{color:var(--muted)}
 .kmmap{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:8px 10px 4px;max-width:440px}
 .kmmap[hidden]{display:none}
 .kmmap svg{display:block;width:100%;height:auto}
@@ -399,7 +407,13 @@ details.more>.morein{padding:12px 14px 14px;display:flex;flex-direction:column;g
   .planintro{font-size:11px;line-height:1.35}
   .drawbox{break-inside:avoid;page-break-inside:avoid;overflow:visible}
   .drawbox svg{min-width:0}
-  .offer tr,.matlist li,.psteps>li,.usebox,.secbox{break-inside:avoid;page-break-inside:avoid}
+  .offer tr,.matlist li,.cutlist li,.psteps>li,.secbox{break-inside:avoid;page-break-inside:avoid}
+  /* rezný plán sa tlačí na vlastný list (pre toho, kto reže) – plán s nákresom ostane na svojej strane; riadky úspornejšie v dvoch stĺpcoch */
+  #planUseH{break-before:page;page-break-before:always}#planUse{break-after:page;page-break-after:always}
+  .cutlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:6px}
+  .cutlist li{padding:5px 10px;gap:3px 10px;border-right:1px solid var(--line)}
+  .cutlist .qty{font-size:14px;min-width:34px}.cutlist .nm{font-size:12px}.cutbar{height:12px}.cutbar i{font-size:8px;line-height:10px}
+  #planUse h3{margin:6px 0 3px;font-size:13px}#planUse .note{font-size:11px;line-height:1.35}
   .psteps{gap:6px}.psteps>li{padding:8px 10px}.psteps .psb p{font-size:12px;line-height:1.35}.psteps .psb ul{font-size:11px}.psteps .psb h3{font-size:13px}.psteps .psn{width:26px;height:26px;font-size:13px}
   :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{
     color-scheme:light;
@@ -1521,7 +1535,7 @@ html[lang="de"] #prodTitle::before,html[lang="de"] .psel h1::before{content:"3D-
     <ul class="matlist" id="planMat"></ul>
     <h2>Nákres</h2>
     <div id="planDraw"></div>
-    <h2 id="planUseH" hidden>Využitie dosiek a hranolov</h2>
+    <h2 id="planUseH" hidden>Rezný plán</h2>
     <div id="planUse" hidden></div>
     <h2 id="planSecH" hidden>Rez skladby</h2>
     <div class="secbox" id="planSec" hidden></div>
@@ -2517,7 +2531,7 @@ function facadePlan(withConnectors, strategy){
   };
   var FM=FA_MAT[fa.mat], glob={materialGroupKey:FM.perPiece?'wpc':fa.mat, boardDirection:fa.dir, hidePlankLines:false, strategy:strategy||'fresh-first'};
   var order=ks.slice().sort(function(x,y){ var a=fa.walls[x], b=fa.walls[y]; return (b.l*b.h-a.l*a.h)||x.localeCompare(y); });
-  var plans=[], byWall={}, holes={}, left=null;
+  var plans=[], byWall={}, holes={}, left=null, seed={}, done=[];
   order.forEach(function(k){
     /* d3 vráti null, keď otvory (po zlúčení medzier do 2 cm ako na webe) zakryjú celú stenu: stena sa neobkladá a ako na webe (f_)
        sa celá odpočíta z plochy – inak by sa započítala do čistej plochy a montáže */
@@ -2525,10 +2539,13 @@ function facadePlan(withConnectors, strategy){
     holes[k]=inp.shapeParams.holes||[];
     if(FM.perPiece){ inp.plankWidthMm=FM.boardW; inp.plankGapMm=2; }
     if(left){ if(left.planks.length) inp.initialPlankLeftovers=left.planks; if(left.poles.length) inp.initialPoleLeftovers=left.poles; if(Object.keys(left.skirting).length) inp.initialSkirtingLeftovers=left.skirting; }
+    /* rezný plán: dosky a hranoly, ktorých zvyšok do tejto steny prichádza z predchádzajúcich. Plánovač čísluje nové dosky od najvyššieho čísla
+       medzi zvyškami, nie medzi všetkými doskami – rovnaké číslo na dvoch stenách je tá istá doska len vtedy, keď prišla ako zvyšok (cutStocks). */
+    seed[k]={planks:left?left.planks.map(function(x){ return x.fromStockId; }):[], poles:left?left.poles.map(function(x){ return x.fromStockId; }):[]}; done.push(k);
     var pl=WP.pn(inp,{includeConnectorPoints:!!withConnectors, includeSupportPoints:true}); plans.push(pl); byWall[k]=pl; left=WP.s3(pl);
   });
   if(!plans.length) return null;
-  return {acc:WP.c3(plans, plans[plans.length-1]), byWall:byWall, holes:holes};
+  return {acc:WP.c3(plans, plans[plans.length-1]), byWall:byWall, holes:holes, order:done, seed:seed};
 }
 function calcFacade(){
   state.montaz = (state.montage||'provider')==='provider';
@@ -5052,6 +5069,7 @@ function planData(){
     d.plan.planks.rows.forEach(function(row){ row.spans.forEach(function(sp){ sp.pieces.forEach(function(pc){ var wd=Math.round(pc.widthMm||row.rowWidthMm); if(wd<15) return; pieces.push({d:d, row:row, pc:pc, L:Math.round(pc.lengthMm||(pc.span.b-pc.span.a)), Wd:wd}); }); }); });
     d.plan.poles.poleLines.forEach(function(pl){ (pl.runs||[]).forEach(function(run){ (run.pieces||[]).forEach(function(pc){ poles.push({d:d, line:pl, pc:pc, L:Math.round(pc.lengthMm||(pc.placed.b-pc.placed.a))}); }); }); });
   });
+  cutStocks(r, pieces, 'planks'); cutStocks(r, poles, 'poles');
   var g={}; pieces.forEach(function(p){ var k=p.L+'x'+p.Wd; (g[k]=g[k]||{L:p.L,Wd:p.Wd,n:0}).n++; });
   var groups=Object.keys(g).map(function(k){return g[k];}).sort(function(a,b){ return b.L-a.L || b.Wd-a.Wd; });
   groups.forEach(function(x,i){ x.tag='D'+(i+1); }); pieces.forEach(function(p){ p.tag=g[p.L+'x'+p.Wd].tag; });
@@ -5126,6 +5144,73 @@ function planSvg(d, P){
   out.push('</svg>'); return out.join('');
 }
 /* úvodná veta plánu montáže (pre koho je a že ukazuje narezané kusy, nie nákup) */
+/* Rezný plán (terasa, fasáda): z ktorej dosky 5,8 m a hranola 6 m sa režú ktoré kusy. Plánovač dáva každému kusu dosku, z ktorej je
+   (rootStockId) – ten istý plán ako cena a nákres, nič sa nepočíta znova. Pri fasáde prechádzajú zvyšky zo steny na stenu a číslovanie dosiek
+   pokračuje, preto sa kusy zbierajú cez všetky steny. Dosky s rovnakými rezmi sú jeden riadok (n = počet dosiek). list = kusy z planData()
+   (pieces alebo poles), stockMm = dĺžka celej dosky, walls = pri kuse uvádzať stenu. */
+/* doska (hranol) každého kusu: p.stock. Terasa má jeden plán, číslo dosky z plánovača stačí. Fasáda sa plánuje po stenách v poradí R.order
+   a zvyšky idú na ďalšiu stenu (R.seed – facadePlan): číslo, ktoré do steny prišlo ako zvyšok, je doska načatá na skoršej stene, každé iné
+   číslo je na tejto stene nová doska (aj keď sa rovnako volala doska na skoršej stene). */
+function cutStocks(r, list, kind){
+  var none=function(id){ return id==null||id===''||id==='unassigned'; };
+  if(!r.facade){ list.forEach(function(p){ p.stock=none(p.pc.rootStockId)?null:p.pc.rootStockId; }); return; }
+  var R=r.R, cur={};
+  (R.order||[]).forEach(function(k){ var seeded={}, fresh={}; ((R.seed&&R.seed[k]&&R.seed[k][kind])||[]).forEach(function(id){ seeded[id]=1; });
+    list.forEach(function(p){ if(p.d.wall!==k) return; var id=p.pc.rootStockId; if(none(id)){ p.stock=null; return; }
+      if(!own(fresh,id)&&!(own(seeded,id)&&own(cur,id))){ cur[id]=k+':'+id; fresh[id]=1; }
+      p.stock=cur[id]; }); });
+}
+function cutRows(list, stockMm, walls){
+  var by={}, order=[], miss=0;
+  list.forEach(function(p){ var id=p.stock; if(id==null){ miss++; return; } if(!own(by,id)){ by[id]=[]; order.push(id); } by[id].push(p); });
+  var g={}, rows=[], n=0, rest=0, maxRest=0, over=0;
+  order.forEach(function(id){
+    var ps=by[id].slice().sort(function(a,b){ return (b.L-a.L)||(+a.tag.slice(1)-+b.tag.slice(1))||(walls&&a.d.wall!==b.d.wall?(a.d.wall<b.d.wall?-1:1):0); });
+    var sum=0, key=ps.map(function(p){ sum+=p.L; return p.tag+':'+p.L+(walls?':'+p.d.wall:''); }).join('|');
+    /* dĺžky kusov sú zaokrúhlené na mm – súčet môže dosku presiahnuť o milimeter, väčší rozdiel by bola chyba plánu (over) */
+    var rs=Math.max(0, stockMm-sum); if(sum>stockMm+ps.length) over++;
+    n++; rest+=rs; if(rs>maxRest) maxRest=rs;
+    if(own(g,key)) g[key].n++; else { g[key]={n:1, ps:ps, sum:sum, rest:rs}; rows.push(g[key]); }
+  });
+  return {rows:rows, n:n, rest:rest, maxRest:maxRest, stock:stockMm, miss:miss, over:over};
+}
+function cutPlan(P){
+  var d0=P.drawings[0]; if(!d0) return null;
+  var sm=d0.plan.summary||{}, walls=P.drawings.length>1, full=0, rip=false;
+  P.pieces.forEach(function(p){ if(p.Wd>full) full=p.Wd; }); P.pieces.forEach(function(p){ if(p.Wd<full) rip=true; });
+  var C={walls:walls, rip:rip, boards:cutRows(P.pieces, (sm.planks&&sm.planks.stockLengthMm)||5800, walls), beams:null, extra:false};
+  /* hranoly len keď sú v cene (pri vlastnej konštrukcii ich zákazník má svoje) */
+  (P.r.lines||[]).forEach(function(l){ if(/^Konštrukčné hranoly/.test(l.t)) C.beams=true; if(/^(Rezerva|Dosky navyše)/.test(l.t)) C.extra=true; });
+  C.beams=C.beams&&P.poles.length?cutRows(P.poles, (sm.poles&&sm.poles.stockLengthMm)||6000, walls):null;
+  return C;
+}
+function cutListHtml(X, cls){
+  return '<ul class="cutlist">'+X.rows.map(function(row){
+    /* rovnaké kusy za sebou jedným zápisom „D21 3 × 600 mm“ (v páse ostáva každý kus zvlášť) */
+    var parts=[], last=null;
+    row.ps.forEach(function(p){ var k=p.tag+':'+p.L+(X.walls?':'+p.d.wall:''); if(last&&last.k===k) last.n++; else { last={k:k, p:p, n:1}; parts.push(last); } });
+    var txt=parts.map(function(q){ return q.p.tag+' '+(q.n>1?q.n+' × ':'')+q.p.L+' mm'+(X.walls?' (stena '+esc(q.p.d.wall.toUpperCase())+')':''); }).join(' + ');
+    var bar=row.ps.map(function(p){ return '<i class="'+cls+'" style="width:'+(Math.min(p.L,X.stock)/X.stock*100).toFixed(2)+'%">'+p.tag+'</i>'; }).join('')+(row.rest>0?'<i class="r"></i>':'');
+    return '<li><span class="qty">'+row.n+'×</span><span class="nm"><b>'+txt+'</b><small>'+(row.rest>0?'zvyšok '+row.rest+' mm':'bez zvyšku')+'</small></span><span class="cutbar" aria-hidden="true">'+bar+'</span></li>';
+  }).join('')+'</ul>';
+}
+function cutPlanHtml(P){
+  var C=cutPlan(P); if(!C||!C.boards.n) return '';
+  C.boards.walls=C.walls; if(C.beams) C.beams.walls=C.walls;
+  var sumTxt=function(X){ var tot=X.n*X.stock; return X.n+' ks · využitie '+(tot?Math.round((tot-X.rest)/tot*100):0)+' %'+(X.rest>0?' · zvyšky spolu '+fmt(X.rest/1000,2)+' m':' · bez zvyškov'); };
+  var h='<h3>'+(P.r.facade?'Obklad':'Dosky')+' '+C.boards.stock+' mm · '+sumTxt(C.boards)+'</h3>'+cutListHtml(C.boards,'d');
+  if(C.beams&&C.beams.n) h+='<h3>Hranoly '+C.beams.stock+' mm · '+sumTxt(C.beams)+'</h3>'+cutListHtml(C.beams,'h');
+  var bars=0; P.drawings.forEach(function(d){ var sm=d.plan.summary; bars+=(sm&&sm.planks&&sm.planks.stockBarsUsed)||0; });
+  var hid=bars-C.boards.n;
+  h+='<p class="note">Riadok je jedna doska (alebo viac rovnakých) a kusy, ktoré sa z nej narežú – označenie D1, H1 … je to isté ako v zozname materiálu a v nákrese. '
+    +'Dĺžky sú čisté rozmery kusov bez prerezu pílou; dosky sú o pár milimetrov dlhšie ako 5,8 m, takže sa do nich zmestí.'
+    +(C.rip?' Kusy užšie ako doska (šírka je v zozname materiálu) sa režú aj pozdĺžne.':'')
+    +(C.extra?' Rezerva a dosky navyše z rozpisu ceny sa nerežú.':'')
+    +(P.schod?' Kusy schodu (S1 …) sú v zozname materiálu, v reznom pláne nie sú.':'')
+    +(hid>0?' V cene je '+bars+' dosiek, o '+hid+' '+(hid===1?'dosku':(hid<5?'dosky':'dosiek'))+' viac ako tu: pripadá na okrajový pásik užší ako 15 mm, ktorý nákres ani zoznam materiálu neuvádzajú.':'')
+    +((P.r.facade?(pick(FA_MAT,fa.mat)||{}).perPiece:curMat().perPiece)?' Dosky Renolit a Natura sa nerežú na mieru – zvyšok zostáva zákazníkovi.':'')+'</p>';
+  return h;
+}
 var PLAN_FOR='Plán je hlavne pre montážnika.', PLAN_PRICE='Cena a to, čo sa kupuje, sú v rozpise ceny v konfigurátore.';
 function planErr(r){ $('planSub').textContent=''; $('planIntro').textContent=''; $('planMat').innerHTML=''; $('planDraw').innerHTML=viewErrHtml('Plán montáže', {err:r.err, fatal:r.fatal}); }
 function renderPlan(){ renderPlanBody(); renderUsage(); renderPlanSection(); renderPlanQr(); renderPlanSteps(); }
@@ -5569,43 +5654,13 @@ function renderSection(){
   var box=$('sectionBox'); if(box&&state.product==='terrace'){ box.innerHTML=sectionTerraceSvg(); var v=$('secMoreV'); if(v){ var H=heights(); v.textContent=fmt(state.ctype==='custom'?(H.bt+23)/10:state.height/10,1)+' cm'; } }
   var fb=$('faSectionBox'); if(fb&&state.product==='facade') fb.innerHTML=sectionFacadeSvg();
 }
-/* ---------- Graf využitia dosiek a hranolov (24. 10. 2026) ----------
-   Z plánu plánovača (planks.stock.cuts – ktorý kus sa reže z ktorej dosky 5,8 m, zvyšok) nakreslí každú dosku ako pás: použité kusy
-   farebne, zvyšok sivo (použiteľný) alebo šrafovane (odpad). Pri fasáde za každú stenu, hranoly 6 m rovnako. Súčet: využitie v %,
-   zvyšky v m. Len pre terasu a fasádu (ostatné výrobky plánovač nepoužívajú). V pláne montáže pod materiálom, tlačí sa s ním. */
-var USE_COLS=['#AD8E6D','#D8C6AF','#8E6A47','#C59A68','#B57A4A','#D3B58C'];
-function usageBars(stock, lenMm, kind){
-  var cuts=(stock&&stock.cuts)||[]; if(!cuts.length) return '';
-  var W=360, pad=40, bw=W-pad-8, rowH=16, gapY=5, h='', y=4, used=0, left=0, trash=0, n=cuts.length;
-  cuts.forEach(function(c,i){
-    var x=pad, L=c.stockLengthMm||lenMm;
-    h+='<text x="'+(pad-6)+'" y="'+(y+rowH/2)+'" font-size="10" font-family="Manrope, sans-serif" fill="#6B6258" text-anchor="end" dominant-baseline="middle">'+(i+1)+'</text>';
-    h+='<rect x="'+pad+'" y="'+y+'" width="'+bw+'" height="'+rowH+'" fill="#F5F1EB" stroke="#E7E2DB"/>';
-    (c.cuts||[]).forEach(function(k,j){ var w=k.usedLengthMm/L*bw; used+=k.usedLengthMm;
-      h+='<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w-1)+'" height="'+rowH+'" fill="'+USE_COLS[(i+j)%USE_COLS.length]+'"/>';
-      if(w>30) h+='<text x="'+(x+w/2)+'" y="'+(y+rowH/2)+'" font-size="9" font-family="Manrope, sans-serif" fill="#2D2A26" text-anchor="middle" dominant-baseline="middle">'+fmt(k.usedLengthMm/1000,2)+'</text>';
-      x+=w; });
-    var lo=c.leftoverMm||0; if(lo>0){ var lw=lo/L*bw, reusable=lo>=300; if(reusable) left+=lo; else trash+=lo;
-      h+='<rect x="'+x+'" y="'+y+'" width="'+lw+'" height="'+rowH+'" fill="'+(reusable?'#D8D4CC':'url(#useHatch)')+'"/>';
-      if(lw>26) h+='<text x="'+(x+lw/2)+'" y="'+(y+rowH/2)+'" font-size="9" font-family="Manrope, sans-serif" fill="#6B6258" text-anchor="middle" dominant-baseline="middle">'+fmt(lo/1000,2)+'</text>'; }
-    y+=rowH+gapY;
-  });
-  var tot=n*lenMm, pct=tot?Math.round(used/tot*100):0;
-  var head='<svg viewBox="0 0 '+W+' '+(y+4)+'" width="100%" role="img" aria-label="Využitie '+kind+'"><title>Využitie '+kind+'</title><defs><pattern id="useHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#F5F1EB"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9B2C1F" stroke-width="2"/></pattern></defs>'+h+'</svg>';
-  return {svg:head, n:n, pct:pct, used:used, left:left, trash:trash};
-}
-function usageHtml(r){
-  if(!r||r.err) return '';
-  var parts=[];
-  if(r.facade&&r.R){ faWallKeys().forEach(function(k,ix){ var pl=r.R.byWall[k]; if(pl&&pl.planks&&pl.planks.stock) parts.push({t:'Obklad – stena '+(ix+1)+' ('+k.toUpperCase()+')', u:usageBars(pl.planks.stock, 5800, 'dosiek'), kind:'dosky 5,8 m'}); if(pl&&pl.poles&&pl.poles.stock) parts.push({t:'Hranoly – stena '+(ix+1)+' ('+k.toUpperCase()+')', u:usageBars(pl.poles.stock, 6000, 'hranolov'), kind:'hranoly 6 m'}); }); }
-  else if(r.plan){ if(r.plan.planks&&r.plan.planks.stock) parts.push({t:'Terasové dosky', u:usageBars(r.plan.planks.stock, 5800, 'dosiek'), kind:'dosky 5,8 m'}); if(r.plan.poles&&r.plan.poles.stock&&state.ctype!=='custom') parts.push({t:'Konštrukčné hranoly', u:usageBars(r.plan.poles.stock, 6000, 'hranolov'), kind:'hranoly 6 m'}); }
-  parts=parts.filter(function(p){ return p.u; });
-  if(!parts.length) return '';
-  return parts.map(function(p){ var u=p.u;
-    return '<div class="usebox"><div class="usehd"><b>'+esc(p.t)+'</b><span>'+u.n+' × '+p.kind+' · využitie '+u.pct+' %'+(u.left?' · použiteľné zvyšky '+fmt(u.left/1000,2)+' m':'')+(u.trash?' · odpad '+fmt(u.trash/1000,2)+' m':'')+'</span></div>'+u.svg+'</div>'; }).join('')
-    +'<p class="note">Každý pás je jedna doska. Farebne kusy, ktoré sa z nej narežú (dĺžka v m), sivo použiteľný zvyšok, šrafovane odpad kratší ako 30 cm.'+((r.facade?(pick(FA_MAT,fa.mat)||{}).perPiece:curMat().perPiece)?' Dosky Renolit a Natura sa nerežú na mieru – zvyšok zostáva zákazníkovi.':'')+'</p>';
-}
-function renderUsage(){ var box=$('planUse'), hd=$('planUseH'); if(!box) return; var r=last&&!last.err?last:calc(); var h=''; try{ h=usageHtml(r); }catch(e){ h=''; } box.innerHTML=h; box.hidden=!h; if(hd) hd.hidden=!h; }
+/* ---------- Rezný plán (5. 12. 2026; nahradil graf využitia dosiek a hranolov z 24. 10. 2026) ----------
+   Z ktorej dosky 5,8 m a hranola 6 m sa režú ktoré kusy – cutPlanHtml(planData()): kusy s označením z nákresu (D1, H1 …) a dĺžkou v mm,
+   rovnaké dosky jedným riadkom, pás v mierke, pri fasáde dosky cez všetky steny (zvyšky idú zo steny na stenu). V pláne montáže pod nákresom,
+   v tlači na vlastnom liste. Len terasa a fasáda (ostatné výrobky plánovač nepoužívajú). */
+function renderUsage(){ var box=$('planUse'), hd=$('planUseH'); if(!box) return; var h='';
+  try{ if(state.product==='terrace'||state.product==='facade'){ var P=planData(); h=P.err?'':cutPlanHtml(P); } }catch(e){ h=''; }
+  box.innerHTML=h; box.hidden=!h; if(hd) hd.hidden=!h; }
 /* ---------- QR kód (24. 10. 2026) ----------
    Vlastný generátor QR kódu (bajtový režim, UTF-8, úroveň M, verzie 1–20, výber masky podľa penalizácie) bez externej knižnice –
    stránka ostáva samostatná. qrMatrix(text) vráti maticu modulov, qrSvg(text, px) SVG. Ponuka a plán montáže ním nesú odkaz
@@ -6778,7 +6833,9 @@ var I18N={
 "Materiál":["Material","Material","Anyag"],
 "Nákres":["Drawing","Zeichnung","Rajz"],
 "Postup montáže":["Installation steps","Montageablauf","Szerelési lépések"],
-"Využitie dosiek a hranolov":["Board and joist utilisation","Ausnutzung von Dielen und Balken","Deszkák és gerendák kihasználtsága"],
+"Rezný plán":["Cutting plan","Schnittplan","Vágási terv"],
+"bez zvyšku":["no offcut","ohne Rest","nincs maradék"],
+"bez zvyškov":["no offcuts","keine Reste","nincs maradék"],
 "Rez skladby":["Section","Schnitt","Metszet"],
 "Vytlačiť":["Print","Drucken","Nyomtatás"],
 "Vytlačiť / uložiť ako":["Print / save as","Drucken / speichern als","Nyomtatás / mentés másként"],
@@ -6951,7 +7008,23 @@ var I18N={
 "Doska + lišta":["Board + trim","Diele + Leiste","Deszka + szegélyléc"]
 };
 /* vzory s číslom alebo názvom kroku: „Krok 2: Umiestnenie a otvory“, „Krok 1 z 6 · Rozmery“, „Pokračovať na krok 2: …“, „Spolu s DPH 1 361,07 €“, „21 dosiek 5,8 m“, „Stena A“… */
+var CUT_NOTE_TR=[
+  ['Riadok je jedna doska (alebo viac rovnakých) a kusy, ktoré sa z nej narežú – označenie D1, H1 … je to isté ako v zozname materiálu a v nákrese.', ['Each row is one board (or several identical ones) and the pieces cut from it – the labels D1, H1 … are the same as in the material list and the drawing.','Jede Zeile ist eine Diele (oder mehrere gleiche) mit den Stücken, die daraus geschnitten werden – die Bezeichnungen D1, H1 … sind dieselben wie in der Materialliste und in der Zeichnung.','Minden sor egy deszka (vagy több egyforma) és a belőle vágott darabok – a D1, H1 … jelölés ugyanaz, mint az anyaglistában és a rajzon.']],
+  ['Dĺžky sú čisté rozmery kusov bez prerezu pílou; dosky sú o pár milimetrov dlhšie ako 5,8 m, takže sa do nich zmestí.', ['Lengths are net piece sizes without the saw kerf; the boards are a few millimetres longer than 5.8 m, so the kerf fits.','Die Längen sind Nettomaße ohne Sägeschnitt; die Dielen sind einige Millimeter länger als 5,8 m, sodass der Schnitt hineinpasst.','A hosszak a darabok tiszta méretei a fűrészvágás nélkül; a deszkák néhány milliméterrel hosszabbak 5,8 m-nél, így a vágás belefér.']],
+  ['Kusy užšie ako doska (šírka je v zozname materiálu) sa režú aj pozdĺžne.', ['Pieces narrower than a board (the width is in the material list) are also cut lengthwise.','Stücke, die schmaler als eine Diele sind (Breite siehe Materialliste), werden auch längs geschnitten.','A deszkánál keskenyebb darabokat (a szélesség az anyaglistában van) hosszában is vágni kell.']],
+  ['Rezerva a dosky navyše z rozpisu ceny sa nerežú.', ['The reserve and extra boards from the price breakdown are not cut.','Reserve und zusätzliche Dielen aus der Preisaufstellung werden nicht geschnitten.','A tartalék és az árlistában szereplő plusz deszkák nincsenek vágva.']],
+  ['Kusy schodu (S1 …) sú v zozname materiálu, v reznom pláne nie sú.', ['Step pieces (S1 …) are in the material list, not in the cutting plan.','Stufenteile (S1 …) stehen in der Materialliste, nicht im Schnittplan.','A lépcső darabjai (S1 …) az anyaglistában vannak, a vágási tervben nem.']],
+  [/V cene je (\d+) dosiek, o (\d+) (?:dosku|dosky|dosiek) viac ako tu: pripadá na okrajový pásik užší ako 15 mm, ktorý nákres ani zoznam materiálu neuvádzajú\./, ['The price includes $1 boards, $2 more than shown here: the extra covers an edge strip narrower than 15 mm that the drawing and the material list do not show.','Im Preis sind $1 Dielen enthalten, $2 mehr als hier: sie entfällt auf einen Randstreifen schmaler als 15 mm, den Zeichnung und Materialliste nicht zeigen.','Az ár $1 deszkát tartalmaz, $2 darabbal többet, mint itt: ez egy 15 mm-nél keskenyebb szélső csíkra jut, amelyet a rajz és az anyaglista nem mutat.']],
+  ['Dosky Renolit a Natura sa nerežú na mieru – zvyšok zostáva zákazníkovi.', ['Renolit and Natura boards are not cut to size – the offcut stays with the customer.','Renolit- und Natura-Dielen werden nicht zugeschnitten – der Rest bleibt beim Kunden.','A Renolit és Natura deszkákat nem vágjuk méretre – a maradék a vevőnél marad.']]
+];
 var I18N_RE=[
+  [/^(Dosky|Obklad|Hranoly) (\d+) mm$/, function(m){ return [{Dosky:['Boards','Dielen','Deszkák'],Obklad:['Cladding','Verkleidung','Burkolat'],Hranoly:['Joists','Balken','Gerendák']}[m[1]][li()]+' '+m[2]+' mm']; }],
+  [/^(\d+) ks$/, function(m){ return [m[1]+[' pcs',' Stk.',' db'][li()]]; }],
+  [/^využitie (\d+) %$/, function(m){ return [['utilisation ','Ausnutzung ','kihasználtság '][li()]+m[1]+' %']; }],
+  [/^zvyšky spolu ([\d,]+) m$/, function(m){ return [['offcuts total ','Reste gesamt ','maradék összesen '][li()]+(li()===0?m[1].replace(',','.'):m[1])+' m']; }],
+  [/^zvyšok (\d+) mm$/, function(m){ return [['offcut ','Rest ','maradék '][li()]+m[1]+' mm']; }],
+  [/^[DH]\d+ .*\(stena [A-D]\)/, function(m){ return [m.input.replace(/\(stena ([A-D])\)/g, function(x,w){ return ['(wall '+w+')','(Wand '+w+')','('+w+' fal)'][li()]; })]; }],
+  [/^Riadok je jedna doska \(alebo viac rovnakých\)/, function(m){ var t=m.input; CUT_NOTE_TR.forEach(function(x){ t=t.replace(x[0], x[1][li()]); }); return [t]; }],
   [/^Krok (\d+): (.+)$/, function(m){ return [['Step','Schritt','Lépés'][li()]+' '+m[1]+': '+tr(m[2])]; }],
   [/^Krok (\d+) z (\d+) · (.+)$/, function(m){ return [[ 'Step '+m[1]+' of '+m[2], 'Schritt '+m[1]+' von '+m[2], m[1]+'. lépés / '+m[2] ][li()]+' · '+tr(m[3])]; }],
   [/^Pokračovať na krok (\d+): (.+)$/, function(m){ return [[ 'Continue to step ','Weiter zu Schritt ','Tovább a(z) ' ][li()]+m[1]+(li()===2?'. lépésre':'')+': '+tr(m[2])]; }],

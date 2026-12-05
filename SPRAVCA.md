@@ -129,6 +129,11 @@ na „▶ Pozrieť video k tomuto kroku“ (youtube-nocookie). Obchodník si mô
 - **Texty, ktoré sa skladajú z častí** (voľby, popisy materiálov, hlášky, rozpis ceny) sú v JavaScripte v úvodzovkách `'…'` – hľadajte tiež presnú vetu.
   Pozor na apostrof vnútri textu: v `'…'` ho zapíšte ako `\'`.
 - **Montážny návod** (kroky „Pripraviť podklad“ …) – vyhľadajte `function planSteps` – každý krok je `{h:'nadpis', p:'text', k:'poznámka', m:[…]}`.
+- **Rezný plán (od v139, 5. 12. 2026)** v pláne montáže terasy a fasády nahradil graf „Využitie dosiek a hranolov“: z ktorej dosky 5,8 m a hranola 6 m
+  sa narežú ktoré kusy – označenie D1, H1 … ako v zozname materiálu a v nákrese, dĺžky v mm, rovnaké dosky jedným riadkom („20× D1 4000 mm“),
+  zvyšok a pás v mierke; pri fasáde dosky cez všetky steny (zvyšky idú zo steny na stenu). V tlači je na vlastnom liste. Texty sú vo `function cutPlanHtml`
+  (poznámka pod zoznamom: dĺžky sú bez prerezu pílou, dosky sú o pár milimetrov dlhšie ako 5,8 m), preklady v `I18N`, `I18N_RE` a `CUT_NOTE_TR`.
+  Nič sa neprepočítava – rezný plán len ukazuje priradenie kusov k doskám z plánovača, počet dosiek je ten istý ako v cene.
 - **Texty poradcu**: pravidlá pre AI sú v `var ADVISOR_SYS`, vstavané odpovede na časté otázky v `var ADVISOR_FAQ` (kľúčové slová + odpoveď –
   stačí doplniť riadok v rovnakom tvare).
 - **Preklady EN / DE / HU**: slovník `var I18N={ "Slovenský text":["English","Deutsch","Magyar"], … }` (dva bloky – `I18N` a doplnok v `i18n2`).
