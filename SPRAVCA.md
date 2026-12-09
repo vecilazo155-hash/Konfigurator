@@ -74,6 +74,13 @@ zmeňte číslo `v:`.
 | `lnFull`, `lnHalf`, `lnFoot`, `lnRail`, `lnMont`, `lnTrip`, `lnDeduct` | slnolamy | 85 / 43 / 13,4 / 156 / 25 / 50 / 6 |
 | `feB58`, `feB29`, `feB19`, `feB144`, `fePostS/M/L`, `feU2525`, `feU`, `feUCoat`, `feBottom`, `feSeal`, `feDeckBm`, `feMontM2` | plot | viď panel ?obchod |
 
+**DPH v súčtoch (od v147, 9. 12. 2026):** materiál je s DPH, montáž a doprava sú vždy bez DPH – sumy sa preto ukazujú zvlášť. Nad súčtom sú
+dva medzisúčty „Materiál s DPH“ a „Montáž a doprava bez DPH“ (bez obce len „Montáž bez DPH“) a súčet sa volá „Spolu“, nie „Spolu s DPH“ –
+v súhrne, v lište ceny, v cenovej ponuke, v PDF, v e-maile s ponukou aj v texte dopytu (riadky „Materiál s DPH: …“ a „Montáž a doprava bez
+DPH: …“ pred „Spolu: …“). Bez montáže a dopravy (svojpomocne) je celý súčet materiál a volá sa „Spolu s DPH“; pri prepínači pre firmy
+„Materiál bez DPH“ a „Spolu bez DPH“. Zostava: „Materiál spolu s DPH“, „Montáž spolu bez DPH“, „Zostava spolu“. Sumy sa nezmenili.
+Kód: `vatSplitRows`, `vatTotalLabel`, `vatSplitRender` (pri `vatLabel`), preklady v `I18N`.
+
 ### 2.3 Ceny, ktoré nie sú v pravidlách
 Niektoré ceny sú pri materiáli – vyhľadajte v kóde:
 - `var TER_MATS` – Renolit a Natura: `piecePrice` (cena dosky 5,8 m), `listaPrice` (lišta z dosky).
