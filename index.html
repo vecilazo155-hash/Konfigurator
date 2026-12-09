@@ -2,7 +2,7 @@
 <html lang="sk" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="wp3d-version" content="145">
+<meta name="wp3d-version" content="146">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WoodPlast – 3D konfigurátor terasy, fasády, plota, slnolamov a interiéru</title>
 <!-- ======================================================================================================
@@ -5447,8 +5447,12 @@ function cutPlanHtml(P){
   if(C.beams&&C.beams.n) h+='<h3>Hranoly '+C.beams.stock+' mm · '+sumTxt(C.beams)+'</h3>'+cutListHtml(C.beams,'h');
   var bars=0; P.drawings.forEach(function(d){ var sm=d.plan.summary; bars+=(sm&&sm.planks&&sm.planks.stockBarsUsed)||0; });
   var hid=bars-C.boards.n;
+  /* dosky platené podľa použitých metrov (montáž od WoodPlast, dosky narezané na mieru – riadok rozpisu „… m × cena“ bez „celé dosky“):
+     zvyšky z rezného plánu v cene nie sú. Celé dosky 5,8 m a Renolit/Natura sa platia po kusoch, hranoly vždy po kusoch. */
+  var perM=(P.r.lines||[]).some(function(l){ return /^(Terasové dosky|Fasádny obklad) /.test(l.t)&&/ m × /.test(l.s)&&!/celé dosky/.test(l.s); });
   h+='<p class="note">Riadok je jedna doska (alebo viac rovnakých) a kusy, ktoré sa z nej narežú – označenie D1, H1 … je to isté ako v zozname materiálu a v nákrese. '
     +'Dĺžky sú čisté rozmery kusov bez prerezu pílou; dosky sú o pár milimetrov dlhšie ako 5,8 m, takže sa do nich zmestí.'
+    +(perM?' Pri doskách platíte len použité metre – zvyšky dosiek v cene nie sú.':'')
     +(C.rip?' Kusy užšie ako doska (šírka je v zozname materiálu) sa režú aj pozdĺžne.':'')
     +(C.extra?' Rezerva a dosky navyše z rozpisu ceny sa nerežú.':'')
     +(P.schod?' Kusy schodu (S1 …) sú v zozname materiálu, v reznom pláne nie sú.':'')
@@ -7259,6 +7263,7 @@ var I18N={
 var CUT_NOTE_TR=[
   ['Riadok je jedna doska (alebo viac rovnakých) a kusy, ktoré sa z nej narežú – označenie D1, H1 … je to isté ako v zozname materiálu a v nákrese.', ['Each row is one board (or several identical ones) and the pieces cut from it – the labels D1, H1 … are the same as in the material list and the drawing.','Jede Zeile ist eine Diele (oder mehrere gleiche) mit den Stücken, die daraus geschnitten werden – die Bezeichnungen D1, H1 … sind dieselben wie in der Materialliste und in der Zeichnung.','Minden sor egy deszka (vagy több egyforma) és a belőle vágott darabok – a D1, H1 … jelölés ugyanaz, mint az anyaglistában és a rajzon.']],
   ['Dĺžky sú čisté rozmery kusov bez prerezu pílou; dosky sú o pár milimetrov dlhšie ako 5,8 m, takže sa do nich zmestí.', ['Lengths are net piece sizes without the saw kerf; the boards are a few millimetres longer than 5.8 m, so the kerf fits.','Die Längen sind Nettomaße ohne Sägeschnitt; die Dielen sind einige Millimeter länger als 5,8 m, sodass der Schnitt hineinpasst.','A hosszak a darabok tiszta méretei a fűrészvágás nélkül; a deszkák néhány milliméterrel hosszabbak 5,8 m-nél, így a vágás belefér.']],
+  ['Pri doskách platíte len použité metre – zvyšky dosiek v cene nie sú.', ['For the boards you pay only for the metres used – the offcuts are not included in the price.','Bei den Dielen zahlen Sie nur die verwendeten Meter – die Reste sind nicht im Preis enthalten.','A deszkáknál csak a felhasznált métereket fizeti – a maradék nincs benne az árban.']],
   ['Kusy užšie ako doska (šírka je v zozname materiálu) sa režú aj pozdĺžne.', ['Pieces narrower than a board (the width is in the material list) are also cut lengthwise.','Stücke, die schmaler als eine Diele sind (Breite siehe Materialliste), werden auch längs geschnitten.','A deszkánál keskenyebb darabokat (a szélesség az anyaglistában van) hosszában is vágni kell.']],
   ['Rezerva a dosky navyše z rozpisu ceny sa nerežú.', ['The reserve and extra boards from the price breakdown are not cut.','Reserve und zusätzliche Dielen aus der Preisaufstellung werden nicht geschnitten.','A tartalék és az árlistában szereplő plusz deszkák nincsenek vágva.']],
   ['Kusy schodu (S1 …) sú v zozname materiálu, v reznom pláne nie sú.', ['Step pieces (S1 …) are in the material list, not in the cutting plan.','Stufenteile (S1 …) stehen in der Materialliste, nicht im Schnittplan.','A lépcső darabjai (S1 …) az anyaglistában vannak, a vágási tervben nem.']],

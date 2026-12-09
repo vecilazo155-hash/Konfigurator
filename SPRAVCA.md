@@ -135,6 +135,8 @@ na „▶ Pozrieť video k tomuto kroku“ (youtube-nocookie). Obchodník si mô
   zvyšok a pás v mierke; pri fasáde dosky cez všetky steny (zvyšky idú zo steny na stenu). V tlači je na vlastnom liste. Texty sú vo `function cutPlanHtml`
   (poznámka pod zoznamom: dĺžky sú bez prerezu pílou, dosky sú o pár milimetrov dlhšie ako 5,8 m), preklady v `I18N`, `I18N_RE` a `CUT_NOTE_TR`.
   Nič sa neprepočítava – rezný plán len ukazuje priradenie kusov k doskám z plánovača, počet dosiek je ten istý ako v cene.
+  Od v146 (9. 12. 2026) poznámka pri montáži od WoodPlast a pri doskách narezaných na mieru dodáva „Pri doskách platíte len použité metre – zvyšky
+  dosiek v cene nie sú.“ (tam sa dosky účtujú podľa použitých metrov; pri celých doskách 5,8 m a pri Renolite a Nature veta nie je).
 - **Texty poradcu**: pravidlá pre AI sú v `var ADVISOR_SYS`, vstavané odpovede na časté otázky v `var ADVISOR_FAQ` (kľúčové slová + odpoveď –
   stačí doplniť riadok v rovnakom tvare).
 - **Preklady EN / DE / HU**: slovník `var I18N={ "Slovenský text":["English","Deutsch","Magyar"], … }` (dva bloky – `I18N` a doplnok v `i18n2`).
