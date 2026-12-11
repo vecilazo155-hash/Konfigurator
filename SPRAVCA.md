@@ -64,7 +64,7 @@ zmeňte číslo `v:`.
 | `montazMin` | minimálna cena montáže (€) | 250 |
 | `dph` | DPH na materiál (%) – montáž a doprava sú bez DPH | 23 |
 | `listaPrice`, `listaWidePrice`, `listaScrewPrice` | lišta 2,9 m, široká lišta 5,8 m, skrutka k lište | 16 / 55 / 0,33 |
-| `terceScrew` | skrutka k terču | 0,05 |
+| `terceScrew` | skrutka k terču 4,8 × 22 mm (od v149, 11. 12. 2026: 0,11 € bez zľavy ako verejný cenník; predtým 0,05 € ako pôvodný konfigurátor) | 0,11 |
 | `joistMax`, `joistMaxPiece` | rozostup hranolov WPC / Renolit a Natura (cm) | 38 / 35 |
 | `strkMinH`, `obrubnikyPerM2` | štrk: min. výška (mm), obrubníky (ks/m²) | 100 / 1,5 |
 | `doprava50`, `doprava100`, `dopravaViac` | doprava €/km podľa plochy (tam aj späť) | 0,6 / 1,1 / 1,65 |
