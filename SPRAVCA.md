@@ -71,8 +71,8 @@ zmeňte číslo `v:`.
 | `montHodTer`, `montHodFas`, `montHodPlot`, `montHodSln`, `montHodInt`, `montDen` | odhad času montáže (h na m², bm, ks; dĺžka dňa) | 1 / 1,3 / 1,6 / 0,5 / 0,7 / 8 |
 | `drevoM2`, `drevoM2Mat`, `drevoUdrzbaM2`, `drevoHodM2`, `drevoOprava`, `wpcUdrzbaM2` | porovnanie s drevom na 10 rokov | 85 / 55 / 6 / 0,25 / 15 / 0,2 |
 | `inMontAk`, `inMontFx`, `inMontFxBath`, `inMontSd`, `inGlue`, `inGluePer*` | interiér: montáž panelov, lepidlo | 27 / 53 / 93 / 53 / 10,2 / 1 |
-| `lnFull`, `lnHalf`, `lnFoot`, `lnRail`, `lnMont`, `lnTrip`, `lnDeduct` | slnolamy | 85 / 43 / 13,4 / 156 / 25 / 50 / 6 |
-| `feB58`, `feB29`, `feB19`, `feB144`, `fePostS/M/L`, `feU2525`, `feU`, `feUCoat`, `feBottom`, `feSeal`, `feDeckBm`, `feMontM2` | plot | viď panel ?obchod |
+| `lnFull`, `lnHalf`, `lnFoot`, `lnRail`, `lnMont`, `lnTrip`, `lnDeduct` | slnolamy (hranol `lnRail` od v148, 11. 12. 2026: 180 €, predtým 156 €) | 85 / 43 / 13,4 / 180 / 25 / 50 / 6 |
+| `feB58`, `feB29`, `feB19`, `feB144`, `fePostS/M/L`, `feU2525`, `feU`, `feUCoat`, `feBottom`, `feSeal`, `feDeckBm`, `feMontM2` | plot (práškovanie účka `feUCoat` od v148, 11. 12. 2026: 8 €/bm s DPH, predtým 6 €/bm) | viď panel ?obchod |
 
 **DPH v súčtoch (od v147, 9. 12. 2026):** materiál je s DPH, montáž a doprava sú vždy bez DPH – sumy sa preto ukazujú zvlášť. Nad súčtom sú
 dva medzisúčty „Materiál s DPH“ a „Montáž a doprava bez DPH“ (bez obce len „Montáž bez DPH“) a súčet sa volá „Spolu“, nie „Spolu s DPH“ –
